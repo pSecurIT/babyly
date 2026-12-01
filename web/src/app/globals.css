@@ -105,6 +105,25 @@ body::before {
   transform: translateY(-1px);
 }
 
+.baby-button-gift {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #e8b852;
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, #ffe5a1 0%, #f6cc6a 100%);
+  color: #5f4214;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(175, 124, 34, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.baby-button-gift:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(175, 124, 34, 0.3);
+  filter: brightness(1.03);
+}
+
 .baby-input {
   width: 100%;
   border-radius: 1rem;

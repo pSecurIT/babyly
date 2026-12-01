@@ -6,6 +6,7 @@ const { mockPrisma, mockReadAdminSession, mockReadGuestSession } = vi.hoisted(()
     participant: { count: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
     prediction: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     addressCard: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
+    siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
   },
   mockReadAdminSession: vi.fn(),
   mockReadGuestSession: vi.fn(),

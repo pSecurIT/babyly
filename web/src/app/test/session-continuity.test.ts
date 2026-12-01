@@ -8,6 +8,7 @@ const { mockReadGuestSession, mockPrisma } = vi.hoisted(() => {
     participant: { findUnique: vi.fn(), update: vi.fn() },
     prediction: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
     addressCard: { findUnique: vi.fn(), create: vi.fn() },
+    siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
   };
   return { mockReadGuestSession, mockPrisma };
 });

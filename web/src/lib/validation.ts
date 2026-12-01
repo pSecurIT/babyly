@@ -59,6 +59,24 @@ export const confirmPhraseFieldSchema = z.object({
   confirm: safeText(1, 64),
 });
 
+export const giftListUrlSchema = z.object({
+  giftListUrl: safeText(0, 2048).refine((value) => {
+    if (!value) return true;
+    if (!/^https?:\/\//i.test(value)) return false;
+    try {
+      const url = new URL(value);
+      return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }),
+});
+
+export const bankGiftSchema = z.object({
+  bankAccount: safeText(0, 100),
+  bankMessage: safeText(0, 300),
+}).refine((value) => !value.bankAccount || value.bankMessage.length > 0);
+
 // Registry of every free-text field guarded by `safeText`, used by the dynamic
 // injection test suite so newly added fields are covered automatically as long as
 // they're registered here alongside their schema.
@@ -72,6 +90,8 @@ export const freeTextFieldSchemas = {
   "addressInputSchema.city": addressInputSchema.shape.city,
   "addressInputSchema.country": addressInputSchema.shape.country,
   "confirmPhraseFieldSchema.confirm": confirmPhraseFieldSchema.shape.confirm,
+  "bankGiftSchema.bankAccount": bankGiftSchema.shape.bankAccount,
+  "bankGiftSchema.bankMessage": bankGiftSchema.shape.bankMessage,
 } as const;
 
 // Registry of every email field (format-validated via z.email() instead of safeText),
@@ -89,6 +109,8 @@ export const knownValidatedFieldNames = new Set([
   ...Object.keys(predictionInputSchema.shape),
   ...Object.keys(addressInputSchema.shape),
   ...Object.keys(confirmPhraseFieldSchema.shape),
+  ...Object.keys(giftListUrlSchema.shape),
+  ...Object.keys(bankGiftSchema.shape),
 ]);
 
 

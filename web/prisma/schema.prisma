@@ -30,6 +30,15 @@ model AccessCode {
   @@map("access_codes")
 }
 
+model SiteSetting {
+  id            String  @id
+  giftListUrl   String?
+  bankAccount   String?
+  bankMessage   String?
+
+  @@map("site_settings")
+}
+
 model Participant {
   id              String      @id @default(cuid())
   name            String?

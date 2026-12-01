@@ -5,6 +5,10 @@ Minimaal relationeel model met harde server-side constraints. Beheerd via Prisma
 
 ## Tabellen
 
+### site_settings
+De singletonrij (`id = "singleton"`) bevat `giftListUrl`, een nullable URL naar de geboortelijst. Een lege instelling verbergt de link. De migratie initialiseert de rij; `prisma db push` voert deze migratiedata niet uit.
+De velden `bankAccount` en `bankMessage` bevatten optioneel het rekeningnummer en de begeleidende tekst voor een geldcadeau. Zonder rekeningnummer wordt deze optie niet getoond.
+
 ### participants
 | Veld | Type | Constraints |
 |------|------|-------------|

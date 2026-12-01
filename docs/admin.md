@@ -21,6 +21,17 @@ Overzichtspagina met statistieken (geen ruwe tabellen meer); ruwe data staat in 
 
 Stat-berekeningen zijn pure functies in `src/lib/admin-stats.ts` (los van Prisma, eenvoudig te testen).
 
+### Geboortelijst
+- Beheer de link op het dashboard. Een lege link verbergt de knop en de uitnodigingen voor gasten.
+- Alleen absolute HTTP(S)-links zijn toegestaan; wijzigingen vereisen een adminsessie en een geldig CSRF-token.
+- De link staat op de ingelogde homepage en op beide bedankpagina's en opent in een nieuw tabblad. Een purge van deelnemergegevens verwijdert deze instelling niet.
+- De migratie initialiseert de link met de opgegeven geboortelijst. Bij een lokale database die alleen met `prisma db push` is gemaakt, vult een admin de link zelf in.
+
+### Geldcadeau
+- Beheer het rekeningnummer en de begeleidende tekst op het dashboard. Laat het rekeningnummer leeg om de optie te verbergen; de tekst blijft bewaard.
+- Een ingevuld rekeningnummer vereist een begeleidende tekst. De gegevens verschijnen alleen voor ingelogde gasten op de homepage, onder de geboortelijstknop, en blijven beschikbaar als de geboortelijstlink leeg is.
+- Deze instelling is onafhankelijk van de geboortelijst en wordt niet verwijderd bij een purge van deelnemergegevens.
+
 ### Gevarenzone
 - **Alles Purgen**: `purgeAllAction` → transaction: `magicLinkToken.deleteMany()` + `participant.deleteMany()` (cascade); vereist getypte bevestigingszin `VERWIJDER ALLES` (client én server gevalideerd)
 
