@@ -65,6 +65,7 @@ cd E:\code\Baby\web
 npm run dev
 ```
 `predev` start (of hergebruikt) de Postgres-container op een vaste poort, wacht tot deze bereikbaar is en synchroniseert het schema — dit werkt altijd hetzelfde, ongeacht eerdere sessies.
+`db push` voert geen migratiedata uit: stel bij een nieuwe lokale database de geboortelijstlink zelf in via het admin dashboard. Productiedatabases krijgen de initiële link via de migratie.
 Open: http://localhost:3000
 
 ### Postgres Handmatig

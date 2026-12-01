@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { readGuestSession } from "@/lib/session";
 import { getCsrfToken } from "@/lib/csrf";
+import { DEFAULT_BANK_MESSAGE } from "@/lib/gift-list";
 
 type HomeProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -11,10 +12,16 @@ export default async function Home({ searchParams }: HomeProps) {
   const session = await readGuestSession();
 
   if (session) {
-    const participant = await prisma.participant.findUnique({
-      where: { id: session.sub },
-      select: { name: true },
-    });
+    const [participant, siteSetting] = await Promise.all([
+      prisma.participant.findUnique({
+        where: { id: session.sub },
+        select: { name: true },
+      }),
+      prisma.siteSetting.findUnique({
+        where: { id: "singleton" },
+        select: { giftListUrl: true, bankAccount: true, bankMessage: true },
+      }),
+    ]);
     const firstName = participant?.name?.trim() || "vriend";
 
     return (
@@ -33,7 +40,7 @@ export default async function Home({ searchParams }: HomeProps) {
               Hallo {firstName}!
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-[#3c594b]">
-              Je bent geverifieerd. Kies hieronder een van de twee opties, je mag ze beide invullen.
+              Je bent geverifieerd. Vul je voorspelling in, laat je adres achter, of doe ze allebei.
             </p>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
@@ -50,6 +57,19 @@ export default async function Home({ searchParams }: HomeProps) {
                 🏡 Mijn adres achterhalen
               </a>
             </div>
+
+            {siteSetting?.giftListUrl && (
+              <a href={siteSetting.giftListUrl} target="_blank" rel="noopener noreferrer" className="baby-button-gift mt-4 w-full px-6 py-5 text-lg">
+                🎁 Geboortelijst bekijken
+              </a>
+            )}
+
+            {siteSetting?.bankAccount && (
+              <div className="mt-4 rounded-2xl border border-[#f1d38f] bg-[#fff9e8] p-5 text-[#5f4214]">
+                <p>{siteSetting.bankMessage ?? DEFAULT_BANK_MESSAGE}</p>
+                <p className="mt-2 break-all font-bold">{siteSetting.bankAccount}</p>
+              </div>
+            )}
 
             <p className="mt-6 text-sm text-[#4f6a5d]">
               Privacy eerst: gegevens zijn niet publiek zichtbaar en alleen bedoeld voor de voorspellingen en het geboortekaartje.

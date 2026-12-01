@@ -7,7 +7,57 @@ import { buildAddressesCsv, buildPredictionsCsv } from "@/lib/csv";
 import { prisma } from "@/lib/db";
 import { sendCsvEmail } from "@/lib/email";
 import { readAdminSession } from "@/lib/session";
-import { confirmPhraseFieldSchema } from "@/lib/validation";
+import { bankGiftSchema, confirmPhraseFieldSchema, giftListUrlSchema } from "@/lib/validation";
+
+export async function saveGiftListAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin?giftList=csrf");
+  }
+  const parsed = giftListUrlSchema.safeParse({ giftListUrl: formData.get("giftListUrl") });
+  if (!parsed.success) {
+    redirect("/admin?giftList=invalid");
+  }
+
+  const giftListUrl = parsed.data.giftListUrl || null;
+  await prisma.siteSetting.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton", giftListUrl },
+    update: { giftListUrl },
+  });
+  console.info("[admin-audit] gift_list_updated");
+  redirect("/admin?giftList=saved");
+}
+
+export async function saveBankGiftAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin?bankGift=csrf");
+  }
+  const parsed = bankGiftSchema.safeParse({
+    bankAccount: formData.get("bankAccount"),
+    bankMessage: formData.get("bankMessage"),
+  });
+  if (!parsed.success) {
+    redirect("/admin?bankGift=invalid");
+  }
+
+  const bankAccount = parsed.data.bankAccount || null;
+  const bankMessage = parsed.data.bankMessage;
+  await prisma.siteSetting.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton", bankAccount, bankMessage },
+    update: { bankAccount, bankMessage },
+  });
+  console.info("[admin-audit] bank_gift_updated");
+  redirect("/admin?bankGift=saved");
+}
 
 export async function deleteParticipantAction(formData: FormData) {
   const session = await readAdminSession();

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { readGuestSession } from "@/lib/session";
 import { getEnv } from "@/lib/env";
 import { BackButton } from "@/components/BackButton";
+import { GiftListInvitation } from "@/components/GiftListInvitation";
+import { getGiftListUrl } from "@/lib/gift-list";
 
 export default async function PredictionThanksPage() {
   const session = await readGuestSession();
@@ -21,6 +23,7 @@ export default async function PredictionThanksPage() {
   if (!prediction) {
     redirect("/deelnemen/voorspelling/formulier");
   }
+  const giftListUrl = await getGiftListUrl();
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16">
@@ -31,6 +34,7 @@ export default async function PredictionThanksPage() {
           <div>
             <p className="baby-tag text-[0.62rem]">bedankt</p>
           </div>
+          <GiftListInvitation url={giftListUrl} />
         </div>
 
         <h1 className="text-3xl font-extrabold text-[#234a37]">Bedankt voor je voorspelling!</h1>
