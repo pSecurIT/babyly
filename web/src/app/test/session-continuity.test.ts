@@ -9,6 +9,7 @@ const { mockReadGuestSession, mockPrisma } = vi.hoisted(() => {
     prediction: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
     addressCard: { findUnique: vi.fn(), create: vi.fn() },
     siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    birthDetails: { findUnique: vi.fn().mockResolvedValue(null) },
   };
   return { mockReadGuestSession, mockPrisma };
 });
@@ -41,6 +42,7 @@ describe("hergebruik van een bestaande sessie tussen beide flows", () => {
   beforeEach(() => {
     mockReadGuestSession.mockReset();
     mockReadGuestSession.mockResolvedValue(activeSession);
+    mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
     mockPrisma.participant.findUnique.mockReset();
     mockPrisma.participant.findUnique.mockResolvedValue(null);
   });
@@ -82,6 +84,23 @@ describe("hergebruik van een bestaande sessie tussen beide flows", () => {
     expect(html).toContain("/deelnemen/voorspelling/formulier");
     expect(html).toContain("/deelnemen/adres/formulier");
     expect(html).not.toContain("accessCode");
+  });
+
+  it("verbergt het voorspellingsformulier na bevestiging maar laat de adresflow beschikbaar", async () => {
+    mockPrisma.birthDetails.findUnique.mockResolvedValue({ id: "singleton" });
+    const form = renderToStaticMarkup(await PredictionFormPage({ searchParams: Promise.resolve({}) }));
+    const home = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }));
+    expect(form).toContain("Voorspellingen zijn gesloten");
+    expect(form).not.toContain('name="weightKg"');
+    expect(form).toContain("/deelnemen/adres/formulier");
+    expect(home).not.toContain("/deelnemen/voorspelling/formulier");
+    expect(home).toContain("/deelnemen/adres/formulier");
+  });
+
+  it("toont het formulier weer na heropening, ook met een oude gesloten-melding in de URL", async () => {
+    const html = renderToStaticMarkup(await PredictionFormPage({ searchParams: Promise.resolve({ error: "gesloten" }) }));
+    expect(html).toContain('name="weightKg"');
+    expect(html).not.toContain("Voorspellingen zijn gesloten");
   });
 
   it("gebruikt dezelfde sessie-lookup voor beide flows zonder extra token-uitgifte", async () => {

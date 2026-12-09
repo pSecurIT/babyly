@@ -11,7 +11,7 @@ Beide flows delen dezelfde toegangsketen: een geheime toegangscode + e-mailverif
 
 ## Doel van de App
 Een veilige, eenvoudige en Nederlandse ervaring bieden waar deelnemers:
-- Hun voorspelling kunnen invullen (één keer, max één wijziging)
+- Hun voorspelling kunnen invullen en aanpassen totdat de geboorte is bevestigd of de optionele sluitingsdatum is verstreken
 - Hun adres kunnen registreren (één keer per deelnemer)
 - Alleen toegang krijgen via veilige e-mail magic link (geen wachtwoorden)
 - Geen publieke scoreborden of open data zien
@@ -56,7 +56,6 @@ MAGIC_LINK_TTL_MINUTES="1440"
 EMAIL_DELIVERY_MODE="console"
 ADMIN_EMAILS="ouder1@example.com,ouder2@example.com"
 PRIVACY_CONTACT_EMAIL="privacy@example.com"
-PREDICTION_DEADLINE_DATE="2025-12-31"
 ```
 
 ### Starten
@@ -65,7 +64,8 @@ cd E:\code\Baby\web
 npm run dev
 ```
 `predev` start (of hergebruikt) de Postgres-container op een vaste poort, wacht tot deze bereikbaar is en synchroniseert het schema — dit werkt altijd hetzelfde, ongeacht eerdere sessies.
-`db push` voert geen migratiedata uit: stel bij een nieuwe lokale database de geboortelijstlink zelf in via het admin dashboard. Productiedatabases krijgen de initiële link via de migratie.
+`db push` voert geen migratiedata uit: stel bij een nieuwe lokale database de geboortelijstlink zelf in via de admininstellingen. Productiedatabases krijgen de initiële link via de migratie.
+De optionele sluitingsdatum voor voorspellingen wordt ingesteld via de admininstellingen. Een bestaande `PREDICTION_DEADLINE_DATE` (ISO-datumtijd met UTC-offset `Z`) blijft gelden totdat de admin de instelling opslaat of wist.
 Open: http://localhost:3000
 
 ### Postgres Handmatig

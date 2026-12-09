@@ -5,7 +5,8 @@ import { csrfTokenFromForm, validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/db";
 import { markCrossPromptSeen, readGuestSession } from "@/lib/session";
 import { addressInputSchema, predictionInputSchema, toPredictedBirthAt } from "@/lib/validation";
-import { getEnv } from "@/lib/env";
+import { lockPredictionWrites } from "@/lib/prediction-lock";
+import { getPredictionDeadline } from "@/lib/prediction-deadline";
 
 export async function submitPredictionAction(formData: FormData) {
   const session = await readGuestSession();
@@ -34,15 +35,26 @@ export async function submitPredictionAction(formData: FormData) {
     redirect("/deelnemen/voorspelling/formulier?error=datumtijd");
   }
 
-  const env = getEnv();
-  const deadlineDate = new Date(env.PREDICTION_DEADLINE_DATE);
-  if (new Date() > deadlineDate) {
-    redirect("/deelnemen/voorspelling/formulier?error=verlopen");
-  }
-
   const weightGrams = Math.round(parsed.data.weightKg * 1000);
 
-    await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    await lockPredictionWrites(tx);
+    const setting = await tx.siteSetting.findUnique({
+      where: { id: "singleton" },
+      select: { predictionDeadline: true, predictionDeadlineConfigured: true },
+    });
+    const deadlineDate = getPredictionDeadline(setting);
+    if (deadlineDate && new Date() > deadlineDate) {
+      return "expired" as const;
+    }
+    const birthDetails = await tx.birthDetails.findUnique({
+      where: { id: "singleton" },
+      select: { id: true },
+    });
+    if (birthDetails) {
+      return "closed" as const;
+    }
+
     const existing = await tx.prediction.findUnique({
       where: { participantId: session.sub },
     });
@@ -75,6 +87,12 @@ export async function submitPredictionAction(formData: FormData) {
     return "updated" as const;
   });
 
+  if (result === "closed") {
+    redirect("/deelnemen/voorspelling/formulier?error=gesloten");
+  }
+  if (result === "expired") {
+    redirect("/deelnemen/voorspelling/formulier?error=verlopen");
+  }
   await markCrossPromptSeen("predictionToAddress");
   redirect("/deelnemen/voorspelling/bedankt");
 }

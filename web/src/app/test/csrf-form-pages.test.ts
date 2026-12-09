@@ -10,6 +10,7 @@ const { mockPrisma, mockReadAdminSession, mockReadGuestSession } = vi.hoisted(()
     addressCard: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     customEmail: { findMany: vi.fn().mockResolvedValue([]) },
     siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    birthDetails: { findUnique: vi.fn().mockResolvedValue(null) },
   },
   mockReadAdminSession: vi.fn(),
   mockReadGuestSession: vi.fn(),
@@ -34,10 +35,13 @@ vi.mock("@/app/deelnemen/actions", () => ({
 }));
 
 vi.mock("@/app/admin/actions", () => ({
+  clearBirthDetailsAction: vi.fn(),
   deleteParticipantAction: vi.fn(),
   purgeAllAction: vi.fn(),
   saveGiftListAction: vi.fn(),
   saveBankGiftAction: vi.fn(),
+  saveBirthDetailsAction: vi.fn(),
+  savePredictionDeadlineAction: vi.fn(),
   resetPredictionAction: vi.fn(),
   clearPredictionsAction: vi.fn(),
   clearAddressesAction: vi.fn(),
@@ -57,6 +61,7 @@ vi.mock("next/navigation", () => ({
 import AdminAddressesPage from "@/app/admin/adressen/page";
 import AdminLoginPage from "@/app/admin/login/page";
 import AdminDashboardPage from "@/app/admin/page";
+import AdminSettingsPage from "@/app/admin/instellingen/page";
 import AdminEmailPage from "@/app/admin/email/page";
 import AdminPredictionsPage from "@/app/admin/voorspellingen/page";
 import Home from "@/app/page";
@@ -128,7 +133,8 @@ async function renderPages() {
     participant: { name: "Emma", email: "emma@example.com" },
   }]);
   mockPrisma.addressCard.count.mockResolvedValue(0);
-  const admin = renderToStaticMarkup(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+  const admin = renderToStaticMarkup(await AdminDashboardPage());
+  const adminSettings = renderToStaticMarkup(await AdminSettingsPage({ searchParams: Promise.resolve({}) }));
   const adminPredictions = renderToStaticMarkup(
     await AdminPredictionsPage({ searchParams: Promise.resolve({}) }),
   );
@@ -137,7 +143,7 @@ async function renderPages() {
   mockPrisma.participant.findMany.mockResolvedValue([]);
   const adminEmail = renderToStaticMarkup(await AdminEmailPage({ searchParams: Promise.resolve({}) }));
 
-  return { home, adminLogin, prediction, address, admin, adminPredictions, adminAddresses, adminEmail };
+  return { home, adminLogin, prediction, address, admin, adminSettings, adminPredictions, adminAddresses, adminEmail };
 }
 
 describe("CSRF-dekking van paginaformulieren", () => {
@@ -170,7 +176,8 @@ describe("CSRF-dekking van paginaformulieren", () => {
       adminLogin: 1,
       prediction: 1,
       address: 1,
-      admin: 3,
+      admin: 0,
+      adminSettings: 5,
       adminPredictions: 4,
       adminAddresses: 4,
       adminEmail: 0,
@@ -181,5 +188,50 @@ describe("CSRF-dekking van paginaformulieren", () => {
       const csrfTokenMatches = html.match(/value="page-csrf-token"/g);
       expect(csrfTokenMatches?.length ?? 0, `${page} CSRF token count`).toBe(expectedFormCounts[page as keyof typeof expectedFormCounts]);
     }
+  });
+
+  it("toont statistieken zonder formulieren op het dashboard en verplaatst de instellingen", async () => {
+    const { admin, adminSettings } = await renderPages();
+    expect(admin).toContain("Deelnemers");
+    expect(admin).toContain('href="/admin/instellingen"');
+    expect(admin).not.toContain("<form");
+    for (const heading of ["Sluitingsdatum voorspellingen", "Geboortegegevens bevestigen", "Geboortelijst", "Geldcadeau", "Gevarenzone"]) {
+      expect(admin).not.toContain(heading);
+      expect(adminSettings).toContain(heading);
+    }
+    expect(adminSettings).toContain('href="/admin"');
+  });
+
+  it("toont opgeslagen waarden en meldingen op de instellingenpagina", async () => {
+    mockReadAdminSession.mockResolvedValue(adminSession);
+    mockPrisma.siteSetting.findUnique.mockResolvedValueOnce({
+      giftListUrl: "https://example.com/lijst",
+      bankAccount: "BE123",
+      bankMessage: "Bedankt",
+      predictionDeadline: null,
+      predictionDeadlineConfigured: true,
+    });
+    const html = renderToStaticMarkup(await AdminSettingsPage({
+      searchParams: Promise.resolve({ giftList: "saved", birthDetails: "invalid", error: "ongeldig" }),
+    }));
+    expect(html).toContain('value="https://example.com/lijst"');
+    expect(html).toContain('value="BE123"');
+    expect(html).toContain("De geboortelijst is opgeslagen.");
+    expect(html).toContain("Controleer of alle geboortegegevens");
+    expect(html).toContain("Ongeldig verzoek.");
+  });
+
+  it("toont de bevestigde verwijderactie alleen als geboortegegevens bestaan", async () => {
+    await renderPages();
+    mockPrisma.birthDetails.findUnique.mockResolvedValue({
+      name: "Emma", gender: "girl", weightGrams: 3500, heightCm: 50, birthAt: new Date("2026-09-15T10:00:00Z"),
+    });
+    const html = renderToStaticMarkup(await AdminSettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("VERWIJDER GEBOORTEGEGEVENS");
+    expect(html).toContain("Geboortegegevens verwijderen");
+    expect(csrfFormCount(html)).toBe(6);
+    mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
+    const withoutBirth = renderToStaticMarkup(await AdminSettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(withoutBirth).not.toContain("Geboortegegevens verwijderen");
   });
 });

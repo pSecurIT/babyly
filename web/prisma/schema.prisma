@@ -35,8 +35,22 @@ model SiteSetting {
   giftListUrl   String?
   bankAccount   String?
   bankMessage   String?
+  predictionDeadline DateTime?
+  predictionDeadlineConfigured Boolean @default(false)
 
   @@map("site_settings")
+}
+
+model BirthDetails {
+  id          String   @id
+  name        String
+  gender      Gender
+  weightGrams Int
+  heightCm    Int
+  birthAt     DateTime
+  updatedAt   DateTime @updatedAt
+
+  @@map("birth_details")
 }
 
 model Participant {

@@ -12,7 +12,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const session = await readGuestSession();
 
   if (session) {
-    const [participant, siteSetting] = await Promise.all([
+    const [participant, siteSetting, birthDetails] = await Promise.all([
       prisma.participant.findUnique({
         where: { id: session.sub },
         select: { name: true },
@@ -21,6 +21,7 @@ export default async function Home({ searchParams }: HomeProps) {
         where: { id: "singleton" },
         select: { giftListUrl: true, bankAccount: true, bankMessage: true },
       }),
+      prisma.birthDetails.findUnique({ where: { id: "singleton" }, select: { id: true } }),
     ]);
     const firstName = participant?.name?.trim() || "vriend";
 
@@ -40,16 +41,18 @@ export default async function Home({ searchParams }: HomeProps) {
               Hallo {firstName}!
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-[#3c594b]">
-              Je bent geverifieerd. Vul je voorspelling in, laat je adres achter, of doe ze allebei.
+              {birthDetails
+                ? "Je bent geverifieerd. Voorspellingen zijn gesloten; je kunt nog wel je adres achterlaten."
+                : "Je bent geverifieerd. Vul je voorspelling in, laat je adres achter, of doe ze allebei."}
             </p>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
-              <a
+              {!birthDetails && <a
                 href="/deelnemen/voorspelling/formulier"
                 className="baby-button-primary px-6 py-5 text-lg"
               >
                 ✨ Mijn voorspelling invullen
-              </a>
+              </a>}
               <a
                 href="/deelnemen/adres/formulier"
                 className="baby-button-secondary px-6 py-5 text-lg"

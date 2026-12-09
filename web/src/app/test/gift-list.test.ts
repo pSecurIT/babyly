@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 const { mockPrisma, mockAdmin, mockGuest, mockCsrf } = vi.hoisted(() => ({
   mockPrisma: {
     siteSetting: { findUnique: vi.fn(), upsert: vi.fn() },
+    birthDetails: { findUnique: vi.fn() },
     participant: { findUnique: vi.fn() },
     prediction: { findUnique: vi.fn() },
     addressCard: { findUnique: vi.fn() },
@@ -57,14 +58,14 @@ beforeEach(() => {
 
 describe("geboortelijst beheren", () => {
   it("slaat een geldige link op en kan die blijvend leegmaken", async () => {
-    await expect(saveGiftListAction(form(` ${url} `))).rejects.toThrow("redirect:/admin?giftList=saved");
+    await expect(saveGiftListAction(form(` ${url} `))).rejects.toThrow("redirect:/admin/instellingen?giftList=saved");
     expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith({
       where: { id: "singleton" },
       create: { id: "singleton", giftListUrl: url },
       update: { giftListUrl: url },
     });
 
-    await expect(saveGiftListAction(form(""))).rejects.toThrow("redirect:/admin?giftList=saved");
+    await expect(saveGiftListAction(form(""))).rejects.toThrow("redirect:/admin/instellingen?giftList=saved");
     expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith({
       where: { id: "singleton" },
       create: { id: "singleton", giftListUrl: null },
@@ -75,7 +76,7 @@ describe("geboortelijst beheren", () => {
   it.each(["javascript:alert(1)", "//example.com", "https://", "https://user:pass@example.com", `https://example.com/${"a".repeat(2048)}`, "https://example.com/<script>"])(
     "weigert ongeldige link %s zonder de instelling te wijzigen",
     async (value) => {
-      await expect(saveGiftListAction(form(value))).rejects.toThrow("redirect:/admin?giftList=invalid");
+      await expect(saveGiftListAction(form(value))).rejects.toThrow("redirect:/admin/instellingen?giftList=invalid");
       expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
     },
   );
@@ -84,7 +85,7 @@ describe("geboortelijst beheren", () => {
     mockAdmin.mockResolvedValueOnce(null);
     await expect(saveGiftListAction(form(url))).rejects.toThrow("redirect:/admin/login");
     mockCsrf.mockResolvedValueOnce(false);
-    await expect(saveGiftListAction(form(url))).rejects.toThrow("redirect:/admin?giftList=csrf");
+    await expect(saveGiftListAction(form(url))).rejects.toThrow("redirect:/admin/instellingen?giftList=csrf");
     expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
   });
 });
@@ -92,14 +93,14 @@ describe("geboortelijst beheren", () => {
 describe("geldcadeau beheren", () => {
   it("slaat rekeningnummer en tekst op en bewaart de tekst bij leegmaken", async () => {
     await expect(saveBankGiftAction(bankForm(" BE00 0000 0000 0000 ", " Een cadeautje ")))
-      .rejects.toThrow("redirect:/admin?bankGift=saved");
+      .rejects.toThrow("redirect:/admin/instellingen?bankGift=saved");
     expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith({
       where: { id: "singleton" },
       create: { id: "singleton", bankAccount: "BE00 0000 0000 0000", bankMessage: "Een cadeautje" },
       update: { bankAccount: "BE00 0000 0000 0000", bankMessage: "Een cadeautje" },
     });
     await expect(saveBankGiftAction(bankForm("  ", "Een cadeautje")))
-      .rejects.toThrow("redirect:/admin?bankGift=saved");
+      .rejects.toThrow("redirect:/admin/instellingen?bankGift=saved");
     expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith({
       where: { id: "singleton" },
       create: { id: "singleton", bankAccount: null, bankMessage: "Een cadeautje" },
@@ -113,7 +114,7 @@ describe("geldcadeau beheren", () => {
     ["BE00 0000", "x".repeat(301)],
     ["x".repeat(101), "Een cadeautje"],
   ])("weigert ongeldige invoer zonder iets op te slaan", async (account, message) => {
-    await expect(saveBankGiftAction(bankForm(account, message))).rejects.toThrow("redirect:/admin?bankGift=invalid");
+    await expect(saveBankGiftAction(bankForm(account, message))).rejects.toThrow("redirect:/admin/instellingen?bankGift=invalid");
     expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
   });
 
@@ -121,7 +122,7 @@ describe("geldcadeau beheren", () => {
     mockAdmin.mockResolvedValueOnce(null);
     await expect(saveBankGiftAction(bankForm("BE00", "Een cadeautje"))).rejects.toThrow("redirect:/admin/login");
     mockCsrf.mockResolvedValueOnce(false);
-    await expect(saveBankGiftAction(bankForm("BE00", "Een cadeautje"))).rejects.toThrow("redirect:/admin?bankGift=csrf");
+    await expect(saveBankGiftAction(bankForm("BE00", "Een cadeautje"))).rejects.toThrow("redirect:/admin/instellingen?bankGift=csrf");
     expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
   });
 });

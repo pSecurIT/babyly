@@ -3,8 +3,8 @@ import { prisma } from "@/lib/db";
 import { readGuestSession } from "@/lib/session";
 import { submitPredictionAction } from "@/app/deelnemen/actions";
 import { getCsrfToken } from "@/lib/csrf";
-import { getEnv } from "@/lib/env";
 import { BackButton } from "@/components/BackButton";
+import { getPredictionDeadline } from "@/lib/prediction-deadline";
 
 export default async function PredictionFormPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -17,10 +17,17 @@ export default async function PredictionFormPage(props: {
     redirect("/?auth=1");
   }
 
-  const env = getEnv();
-  const deadlineDate = new Date(env.PREDICTION_DEADLINE_DATE);
-  const isDeadlinePassed = new Date() > deadlineDate;
+  const setting = await prisma.siteSetting.findUnique({
+    where: { id: "singleton" },
+    select: { predictionDeadline: true, predictionDeadlineConfigured: true },
+  });
+  const deadlineDate = getPredictionDeadline(setting);
+  const isDeadlinePassed = deadlineDate !== null && new Date() > deadlineDate;
 
+  const birthDetails = await prisma.birthDetails.findUnique({
+    where: { id: "singleton" },
+    select: { id: true },
+  });
   const prediction = await prisma.prediction.findUnique({
     where: { participantId: session.sub },
     select: {
@@ -52,7 +59,7 @@ export default async function PredictionFormPage(props: {
         </div>
 
         <h1 className="text-3xl font-extrabold text-[#234a37]">Wat denk jij?</h1>
-        <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-[#cfecc7] bg-[#ebf9ee] px-4 py-2.5 text-sm font-medium text-[#244a37]">
+        {!birthDetails && deadlineDate && <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-[#cfecc7] bg-[#ebf9ee] px-4 py-2.5 text-sm font-medium text-[#244a37]">
           <span className="text-base" aria-hidden="true">⏳</span>
           <span>
             Je kunt je voorspelling aanpassen tot{" "}
@@ -61,7 +68,7 @@ export default async function PredictionFormPage(props: {
             </strong>
             .
           </span>
-        </div>
+        </div>}
 
         {error === "ongeldig" && (
           <div className="mb-4 rounded-lg bg-red-100 p-4 text-red-800">
@@ -80,14 +87,20 @@ export default async function PredictionFormPage(props: {
         )}
         {error === "verlopen" && (
           <div className="mb-4 rounded-lg bg-red-100 p-4 text-red-800">
-            Helaas is de deadline voor voorspellingen verstreken ({deadlineDate.toLocaleDateString("nl-NL")}).
+            Helaas is de deadline voor voorspellingen verstreken{deadlineDate ? ` (${deadlineDate.toLocaleDateString("nl-NL")})` : ""}.
           </div>
         )}
 
-        {isDeadlinePassed ? (
+        {birthDetails ? (
           <div className="mt-8 rounded-lg bg-yellow-100 p-4 text-yellow-800">
             <p className="font-bold">Voorspellingen zijn gesloten</p>
-            <p className="mt-1">De deadline voor voorspellingen is verstreken op {deadlineDate.toLocaleDateString("nl-NL")}.</p>
+            <p className="mt-1">De geboortegegevens zijn bevestigd. Je kunt geen voorspelling meer invullen of aanpassen.</p>
+            <a href="/deelnemen/adres/formulier" className="mt-3 inline-block font-bold underline">Mijn adres achterlaten</a>
+          </div>
+        ) : isDeadlinePassed ? (
+          <div className="mt-8 rounded-lg bg-yellow-100 p-4 text-yellow-800">
+            <p className="font-bold">Voorspellingen zijn gesloten</p>
+            <p className="mt-1">De deadline voor voorspellingen is verstreken op {deadlineDate?.toLocaleDateString("nl-NL")}.</p>
           </div>
         ) : (
           <form action={submitPredictionAction} className="mt-8 space-y-4">

@@ -66,7 +66,4 @@ describe("env schema validatie - logica", () => {
     expect("").toBe("");
   });
 
-  it("PREDICTION_DEADLINE_DATE default is geldige ISO datetime", () => {
-    expect("2026-12-20T23:59:59Z").toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-  });
 });

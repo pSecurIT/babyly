@@ -45,6 +45,10 @@ export const predictionInputSchema = z.object({
   birthTime: z.string().regex(/^\d{2}:\d{2}$/),
 });
 
+export const predictionDeadlineSchema = z.object({
+  predictionDeadline: z.string().regex(/^(?:\d{4}-\d{2}-\d{2})?$/),
+});
+
 export const addressInputSchema = z.object({
   recipientName: safeText(1, 100),
   street: safeText(1, 100),
@@ -107,6 +111,7 @@ export const knownValidatedFieldNames = new Set([
   ...Object.keys(accessRequestSchema.shape),
   ...Object.keys(adminAccessRequestSchema.shape),
   ...Object.keys(predictionInputSchema.shape),
+  ...Object.keys(predictionDeadlineSchema.shape),
   ...Object.keys(addressInputSchema.shape),
   ...Object.keys(confirmPhraseFieldSchema.shape),
   ...Object.keys(giftListUrlSchema.shape),
