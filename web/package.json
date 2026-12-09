@@ -3,8 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "overrides": {
-    "deepmerge-ts": "^8.0.2",
-    "mysql2": "^3.24.3"
+    "effect": "^3.22.6"
   },
   "scripts": {
     "predev": "docker compose -f docker-compose.dev.yml up -d db && node scripts/wait-for-db.mjs && prisma db push",

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { readAdminSession } from "@/lib/session";
-import { clearBirthDetailsAction, purgeAllAction, saveBankGiftAction, saveBirthDetailsAction, saveGiftListAction, savePredictionDeadlineAction, setWinnersPublicationAction } from "@/app/admin/actions";
+import { clearBirthDetailsAction, purgeAllAction, saveBankGiftAction, saveBirthDetailsAction, saveGiftListAction, savePredictionDeadlineAction, setWinnersPublicationAction, setWinnersVisibilityAction } from "@/app/admin/actions";
 import { getCsrfToken } from "@/lib/csrf";
 import { DEFAULT_BANK_MESSAGE } from "@/lib/gift-list";
 import { AdminTabs } from "@/components/admin/AdminTabs";
@@ -148,7 +148,7 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
               : "De uitslag is nog niet openbaar. Bevestig eerst de geboortegegevens om de uitslag te publiceren."}
           </p>
           <p className="mt-2 text-sm text-[#4f6a5d]">
-            De namen en voorspellingen van de top 3 en de bevestigde geboortegegevens (behalve de achternaam) worden openbaar. Iedereen die een e-mailadres kent, kan de bijbehorende plaats, punten en voorspelling opzoeken.
+            De namen, punten en plaatsen van de top 3 worden openbaar. Babygegevens en de uitleg van de punten zijn standaard verborgen en kun je hieronder apart vrijgeven. Iedereen die een e-mailadres kent, kan de bijbehorende plaats en punten opzoeken.
           </p>
           {params.winners === "published" && <p role="status" className="mt-3 text-sm text-[#234a37]">De uitslag is gepubliceerd.</p>}
           {params.winners === "unpublished" && <p role="status" className="mt-3 text-sm text-[#234a37]">De uitslag is verborgen.</p>}
@@ -160,6 +160,27 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
             <button type="submit" disabled={!birthDetails && !siteSetting?.winnersPublished} className="baby-button-secondary px-5 py-3 disabled:opacity-40">
               {siteSetting?.winnersPublished ? "Uitslag verbergen" : "Uitslag publiceren"}
             </button>
+          </form>
+        </section>
+
+        <section className="mt-8 rounded-2xl border border-[#cfecc7] bg-white p-5">
+          <h2 className="text-lg font-bold text-[#234a37]">Extra gegevens op de uitslagpagina</h2>
+          <p className="mt-2 text-sm text-[#4f6a5d]">
+            Standaard is niets hiervan zichtbaar. Vink aan wat je openbaar wilt delen zodra de uitslag is gepubliceerd.
+          </p>
+          {params.visibility === "saved" && <p role="status" className="mt-3 text-sm text-[#234a37]">De keuzes zijn opgeslagen.</p>}
+          {params.visibility === "csrf" && <p role="alert" className="mt-3 text-sm text-[#7a2b2b]">De aanvraag is ongeldig. Vernieuw de pagina en probeer opnieuw.</p>}
+          <form action={setWinnersVisibilityAction} className="mt-4 space-y-3">
+            <input type="hidden" name="csrfToken" value={csrfToken} />
+            <label className="flex items-start gap-3 text-sm text-[#2b4a3a]">
+              <input type="checkbox" name="showBirthDetails" defaultChecked={siteSetting?.winnersShowBirthDetails ?? false} className="mt-1" />
+              <span><strong>Babygegevens tonen</strong><br />Volledige naam (inclusief achternaam), geslacht, gewicht, lengte en geboortemoment.</span>
+            </label>
+            <label className="flex items-start gap-3 text-sm text-[#2b4a3a]">
+              <input type="checkbox" name="showScoreDetails" defaultChecked={siteSetting?.winnersShowScoreDetails ?? false} className="mt-1" />
+              <span><strong>Uitleg van de punten tonen (&quot;Punten bekijken&quot;)</strong><br />Per onderdeel de echte en gegokte waarden en de berekening, ook bij het opzoeken met een e-mailadres.</span>
+            </label>
+            <button type="submit" className="baby-button-secondary px-5 py-3">Keuzes opslaan</button>
           </form>
         </section>
 

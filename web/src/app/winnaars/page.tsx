@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCsrfToken } from "@/lib/csrf";
 import { readGuestSession } from "@/lib/session";
 import { getWinners } from "@/lib/winners";
-import { ScoreDetails } from "@/components/ScoreDetails";
+import { ScoreDetails, formatKg } from "@/components/ScoreDetails";
 import { WinnerLookupForm } from "@/components/WinnerLookupForm";
 import styles from "./winners.module.css";
 
@@ -22,6 +22,17 @@ export default async function WinnersPage() {
           <p className="mt-5 text-[#4f6a5d]">De uitslag is nog niet gepubliceerd.</p>
         ) : (
           <>
+            {results.birth && (
+              <section aria-labelledby="baby-details" className="mt-6 rounded-2xl border border-[#cfecc7] bg-white p-5">
+                <h2 id="baby-details" className="text-xl font-bold text-[#234a37]">{results.birth.fullName}</h2>
+                <dl className="mt-3 grid gap-3 text-[#3c594b] sm:grid-cols-2">
+                  <div><dt className="text-sm font-bold text-[#2b4a3a]">Geslacht</dt><dd>{results.birth.gender === "boy" ? "Jongen" : "Meisje"}</dd></div>
+                  <div><dt className="text-sm font-bold text-[#2b4a3a]">Geboortemoment</dt><dd>{results.birth.birthMoment}</dd></div>
+                  <div><dt className="text-sm font-bold text-[#2b4a3a]">Gewicht</dt><dd>{formatKg(results.birth.weightGrams)} kg</dd></div>
+                  <div><dt className="text-sm font-bold text-[#2b4a3a]">Lengte</dt><dd>{results.birth.heightCm} cm</dd></div>
+                </dl>
+              </section>
+            )}
             {results.top.length === 0 ? (
               <section aria-labelledby="top-three">
                 <h2 id="top-three" className="mt-8 text-xl font-bold text-[#234a37]">Top 3</h2>

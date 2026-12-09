@@ -86,6 +86,32 @@ describe("winners page and lookup", () => {
     expect(html).toContain("baby-button-secondary");
   });
 
+  it("shows the full baby details when published and hides them otherwise", async () => {
+    mocks.getWinners.mockResolvedValue({
+      published: true,
+      birth: { fullName: "Emma Peeters", gender: "girl", weightGrams: 3006, heightCm: 50, birthMoment: "10-09-2026 12:00 UTC+00:00" },
+      top, personal: null,
+    });
+    const html = renderToStaticMarkup(await WinnersPage());
+    expect(html).toContain("Emma Peeters");
+    expect(html).toContain("Meisje");
+    expect(html).toContain("3,006 kg");
+    expect(html).toContain("50 cm");
+    expect(html).toContain("10-09-2026 12:00 UTC+00:00");
+
+    mocks.getWinners.mockResolvedValue({ published: false, birth: null, top: [], personal: null });
+    expect(renderToStaticMarkup(await WinnersPage())).not.toContain("Emma Peeters");
+  });
+
+  it("shows only place and points without score explanation when no comparison is provided", async () => {
+    const bare = { place: 1, total: 250, breakdown: personal.breakdown };
+    mocks.getWinners.mockResolvedValue({ published: true, birth: null, top: [{ ...bare, name: "Winner" }], personal: null });
+    const html = renderToStaticMarkup(await WinnersPage());
+    expect(html).toContain("250 punten");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("Punten bekijken");
+  });
+
   it("shows the appropriate medals for the available winners", async () => {
     mocks.getWinners.mockResolvedValue({
       published: true,

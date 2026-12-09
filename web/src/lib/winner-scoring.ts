@@ -30,7 +30,7 @@ export type PersonalResult = {
   place: number;
   total: number;
   breakdown: ScoreBreakdown;
-  comparison: {
+  comparison?: {
     actual: { name: string; gender: "boy" | "girl"; weightGrams: number; heightCm: number; birthMoment: string };
     predicted: { name: string; gender: "boy" | "girl"; weightGrams: number; heightCm: number; birthMoment: string };
     fullHoursDifference: number;

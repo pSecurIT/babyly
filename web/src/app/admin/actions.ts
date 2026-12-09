@@ -83,6 +83,25 @@ export async function clearBirthDetailsAction(formData: FormData) {
   redirect("/admin/instellingen?birthDetails=cleared");
 }
 
+export async function setWinnersVisibilityAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin/instellingen?visibility=csrf");
+  }
+  const winnersShowBirthDetails = formData.get("showBirthDetails") === "on";
+  const winnersShowScoreDetails = formData.get("showScoreDetails") === "on";
+  await prisma.siteSetting.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton", winnersShowBirthDetails, winnersShowScoreDetails },
+    update: { winnersShowBirthDetails, winnersShowScoreDetails },
+  });
+  console.info("[admin-audit] winners_visibility_saved");
+  redirect("/admin/instellingen?visibility=saved");
+}
+
 export async function setWinnersPublicationAction(formData: FormData) {
   const session = await readAdminSession();
   if (!session) {

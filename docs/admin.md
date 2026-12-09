@@ -27,13 +27,13 @@ Stat-berekeningen zijn pure functies in `src/lib/admin-stats.ts` (los van Prisma
 - Bevestig voornaam, achternaam, geslacht, gewicht, lengte, geboortedatum en tijd bij Instellingen. Alle velden zijn verplicht; voornaam en achternaam worden apart opgeslagen en gebruiken dezelfde tekstvalidatie als de voorspelde naam.
 - Opslaan sluit voorspellingen direct voor nieuwe inzendingen en wijzigingen, ook als het formulier al openstond. Een admin kan de gegevens corrigeren zonder te heropenen.
 - Bij een onterechte bevestiging kan een admin alle geboortegegevens verwijderen met de bevestigingszin `VERWIJDER GEBOORTEGEGEVENS`. Bestaande voorspellingen blijven bewaard en gasten kunnen weer voorspellingen invullen of aanpassen, tenzij de sluitingsdatum is verstreken. De gegevens kunnen later opnieuw worden bevestigd.
-- De geboortegegevens blijven bewaard bij een purge van deelnemergegevens. Na publicatie zijn ze behalve de achternaam zichtbaar in de uitslag; de adresflow blijft beschikbaar.
+- De geboortegegevens blijven bewaard bij een purge van deelnemergegevens. Alleen na opt-in zijn ze (inclusief achternaam) zichtbaar in de uitslag; de adresflow blijft beschikbaar.
 - Het voorspellingenoverzicht markeert inzendingen die op of na de geboortedatum zijn aangemaakt of voor het laatst gewijzigd, ook als dat vóór het geboortetijdstip op die dag gebeurde. De vergelijking gebruikt de lokale tijdzone van de server; correcties van de geboortedatum werken de markering automatisch bij.
 
 ### Uitslag publiceren
-- Publiceer of verberg de uitslag handmatig bij Instellingen. Publiceren kan alleen met bevestigde geboortegegevens; de namen, voorspellingen en punten van de top 3 en de geboortegegevens behalve de achternaam worden dan openbaar.
+- Publiceer of verberg de uitslag handmatig bij Instellingen. Publiceren kan alleen met bevestigde geboortegegevens; de namen, plaatsen en punten van de top 3 worden dan openbaar. Babygegevens (volledige naam, geslacht, gewicht, lengte, geboortemoment) en de uitleg van de punten (echte en gegokte waarden) zijn standaard verborgen en kunnen apart worden aangevinkt bij "Extra gegevens op de uitslagpagina" (`winnersShowBirthDetails`, `winnersShowScoreDetails`). Zonder opt-in worden ze server-side niet meegestuurd, ook niet bij het opzoeken via e-mailadres.
 - Correcties van de geboortegegevens werken direct door in de gepubliceerde uitslag. Verwijderen van de geboortegegevens verbergt de uitslag; na opnieuw bevestigen moet een admin opnieuw publiceren.
-- Iedereen kan met een e-mailadres zonder verificatie de voorspelling, plaats en punten van die deelnemer opzoeken. De rate limiter is in-memory en werkt per proces; hij voorkomt geen verspreide of vervalste aanvragen.
+- Iedereen kan met een e-mailadres zonder verificatie de plaats en punten van die deelnemer opzoeken (met de voorspelling alleen na opt-in voor de puntenuitleg). De rate limiter is in-memory en werkt per proces; hij voorkomt geen verspreide of vervalste aanvragen.
 
 ### Sluitingsdatum voorspellingen
 - Bij Instellingen kan een admin optioneel een datum instellen of wissen. Inzenden en wijzigen kan tot en met die dag in de lokale tijdzone van de server, tenzij de geboorte eerder is bevestigd.
