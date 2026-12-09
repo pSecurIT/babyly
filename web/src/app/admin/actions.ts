@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 import { sendCsvEmail } from "@/lib/email";
 import { readAdminSession } from "@/lib/session";
 import { lockPredictionWrites } from "@/lib/prediction-lock";
-import { bankGiftSchema, confirmPhraseFieldSchema, giftListUrlSchema, predictionDeadlineSchema, predictionInputSchema, toPredictedBirthAt } from "@/lib/validation";
+import { bankGiftSchema, birthDetailsInputSchema, confirmPhraseFieldSchema, giftListUrlSchema, predictionDeadlineSchema, toPredictedBirthAt } from "@/lib/validation";
 
 export async function saveBirthDetailsAction(formData: FormData) {
   const session = await readAdminSession();
@@ -18,8 +18,9 @@ export async function saveBirthDetailsAction(formData: FormData) {
   if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
     redirect("/admin/instellingen?birthDetails=csrf");
   }
-  const parsed = predictionInputSchema.safeParse({
+  const parsed = birthDetailsInputSchema.safeParse({
     name: formData.get("name"),
+    lastName: formData.get("lastName"),
     gender: formData.get("gender"),
     weightKg: formData.get("weightKg"),
     heightCm: formData.get("heightCm"),
@@ -36,6 +37,7 @@ export async function saveBirthDetailsAction(formData: FormData) {
 
   const details = {
     name: parsed.data.name,
+    lastName: parsed.data.lastName,
     gender: parsed.data.gender,
     weightGrams: Math.round(parsed.data.weightKg * 1000),
     heightCm: parsed.data.heightCm,

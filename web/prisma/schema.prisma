@@ -44,6 +44,7 @@ model SiteSetting {
 model BirthDetails {
   id          String   @id
   name        String
+  lastName    String?
   gender      Gender
   weightGrams Int
   heightCm    Int

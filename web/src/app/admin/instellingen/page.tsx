@@ -90,8 +90,12 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
           <form action={saveBirthDetailsAction} className="mt-4 space-y-3">
             <input type="hidden" name="csrfToken" value={csrfToken} />
             <label className="block">
-              <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Naam</span>
+              <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Voornaam</span>
               <input required name="name" maxLength={80} defaultValue={birthDetails?.name ?? ""} className="baby-input" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Achternaam</span>
+              <input required name="lastName" maxLength={80} defaultValue={birthDetails?.lastName ?? ""} className="baby-input" />
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Geslacht</span>

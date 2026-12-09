@@ -24,7 +24,7 @@ Stat-berekeningen zijn pure functies in `src/lib/admin-stats.ts` (los van Prisma
 ## Tabblad Instellingen (`/admin/instellingen`, `src/app/admin/instellingen/page.tsx`)
 
 ### Geboortegegevens
-- Bevestig naam, geslacht, gewicht, lengte, geboortedatum en tijd bij Instellingen. Alle velden zijn verplicht en gebruiken dezelfde validatiegrenzen als voorspellingen.
+- Bevestig voornaam, achternaam, geslacht, gewicht, lengte, geboortedatum en tijd bij Instellingen. Alle velden zijn verplicht; voornaam en achternaam worden apart opgeslagen en gebruiken dezelfde tekstvalidatie als de voorspelde naam.
 - Opslaan sluit voorspellingen direct voor nieuwe inzendingen en wijzigingen, ook als het formulier al openstond. Een admin kan de gegevens corrigeren zonder te heropenen.
 - Bij een onterechte bevestiging kan een admin alle geboortegegevens verwijderen met de bevestigingszin `VERWIJDER GEBOORTEGEGEVENS`. Bestaande voorspellingen blijven bewaard en gasten kunnen weer voorspellingen invullen of aanpassen, tenzij de sluitingsdatum is verstreken. De gegevens kunnen later opnieuw worden bevestigd.
 - De gegevens zijn alleen zichtbaar voor admins en blijven bewaard bij een purge van deelnemergegevens. De adresflow blijft beschikbaar.

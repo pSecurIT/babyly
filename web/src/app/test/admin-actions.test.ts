@@ -79,7 +79,7 @@ describe("admin acties", () => {
 
   it("beveiligt en valideert geboortegegevens voordat ze worden opgeslagen", async () => {
     const form = new FormData();
-    for (const [key, value] of Object.entries({ name: "Emma", gender: "girl", weightKg: "3.456", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
+    for (const [key, value] of Object.entries({ name: "Emma", lastName: "  Jansen  ", gender: "girl", weightKg: "3.456", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
     mockReadAdminSession.mockResolvedValue(null);
     await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/login");
     mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
@@ -92,10 +92,23 @@ describe("admin acties", () => {
     mockPrisma.$transaction.mockImplementation(async (callback) => callback(mockPrisma));
     await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=saved");
     expect(mockPrisma.birthDetails.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      create: expect.objectContaining({ name: "Emma", weightGrams: 3456 }),
-      update: expect.objectContaining({ name: "Emma", weightGrams: 3456 }),
+      create: expect.objectContaining({ name: "Emma", lastName: "Jansen", weightGrams: 3456 }),
+      update: expect.objectContaining({ name: "Emma", lastName: "Jansen", weightGrams: 3456 }),
     }));
     expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(mockPrisma.birthDetails.upsert.mock.invocationCallOrder[0]);
+  });
+
+  it("weigert ontbrekende of onveilige achternamen bij geboortegegevens", async () => {
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    const form = new FormData();
+    for (const [key, value] of Object.entries({ name: "Emma", gender: "girl", weightKg: "3.5", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
+
+    for (const lastName of [null, " ", "<script>", "a".repeat(81)]) {
+      if (lastName === null) form.delete("lastName");
+      else form.set("lastName", lastName);
+      await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=invalid");
+    }
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("verwijdert geboortegegevens alleen met adminsessie, CSRF en bevestigingszin", async () => {
