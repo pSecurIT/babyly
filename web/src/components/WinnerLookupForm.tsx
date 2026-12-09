@@ -38,9 +38,6 @@ export function WinnerLookupForm({ csrfToken }: { csrfToken: string }) {
   return (
     <section className="mt-8 rounded-2xl border border-[#cfecc7] bg-white p-5">
       <h2 className="text-lg font-bold text-[#234a37]">Zoek je plaats</h2>
-      <p className="mt-2 text-sm text-[#4f6a5d]">
-        Je e-mailadres wordt niet geverifieerd. Iedereen die een e-mailadres kent, kan de bijbehorende plaats, punten en voorspelling opzoeken.
-      </p>
       <form action="/api/winnaars/opzoeken" method="post" onSubmit={submit} className="mt-4 space-y-3">
         <input type="hidden" name="csrfToken" value={csrfToken} />
         <label className="block">
