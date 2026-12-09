@@ -1,0 +1,92 @@
+.celebration {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 2px solid #f1cf80;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, #fff5ca, #ffedf1 48%, #e8f9ea);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confettiPiece {
+  position: absolute;
+  top: 12%;
+  width: 0.55rem;
+  height: 1rem;
+  border-radius: 0.15rem;
+  background: #d78a3a;
+  animation: confetti-fall 8s linear infinite;
+}
+
+.confettiPiece:nth-child(6n + 2) { background: #d75c83; top: 30%; animation-duration: 9s; }
+.confettiPiece:nth-child(6n + 3) { background: #62a879; top: 55%; animation-duration: 7s; }
+.confettiPiece:nth-child(6n + 4) { background: #9873c4; top: 75%; animation-duration: 10s; }
+.confettiPiece:nth-child(6n + 5) { background: #e1b12c; top: 40%; animation-duration: 8.5s; }
+.confettiPiece:nth-child(6n) { background: #60a6ca; top: 85%; animation-duration: 9.5s; }
+.confettiPiece:nth-child(12n + 1) { left: 3%; animation-delay: -1s; }
+.confettiPiece:nth-child(12n + 2) { left: 11%; animation-delay: -5s; }
+.confettiPiece:nth-child(12n + 3) { left: 19%; animation-delay: -2s; }
+.confettiPiece:nth-child(12n + 4) { left: 27%; animation-delay: -7s; }
+.confettiPiece:nth-child(12n + 5) { left: 35%; animation-delay: -4s; }
+.confettiPiece:nth-child(12n + 6) { left: 43%; animation-delay: -6s; }
+.confettiPiece:nth-child(12n + 7) { left: 51%; animation-delay: -3s; }
+.confettiPiece:nth-child(12n + 8) { left: 59%; animation-delay: -8s; }
+.confettiPiece:nth-child(12n + 9) { left: 67%; animation-delay: -1.5s; }
+.confettiPiece:nth-child(12n + 10) { left: 75%; animation-delay: -4.5s; }
+.confettiPiece:nth-child(12n + 11) { left: 83%; animation-delay: -2.5s; }
+.confettiPiece:nth-child(12n) { left: 93%; animation-delay: -6.5s; }
+.confettiPiece:nth-child(n + 13) { margin-left: 3%; animation-direction: reverse; }
+
+.winner {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  box-shadow: 0 8px 18px rgba(89, 84, 55, 0.1);
+}
+
+.gold { border-color: #d4a833; background: #fff9e6; }
+.silver { border-color: #9daeb7; background: #f7fafb; }
+.bronze { border-color: #bd8054; background: #fff5ee; }
+
+.medal {
+  flex: none;
+  font-size: 2.5rem;
+  line-height: 1;
+  animation: medal-float 3s ease-in-out infinite;
+}
+
+@keyframes confetti-fall {
+  from { top: -10%; transform: rotate(0deg); }
+  to { top: 110%; transform: rotate(540deg); }
+}
+
+@keyframes medal-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (max-width: 640px) {
+  .celebration { padding: 1rem; }
+  .winner { gap: 0.75rem; }
+  .medal { font-size: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confettiPiece,
+  .medal {
+    animation: none;
+  }
+}

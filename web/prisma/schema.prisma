@@ -37,6 +37,7 @@ model SiteSetting {
   bankMessage   String?
   predictionDeadline DateTime?
   predictionDeadlineConfigured Boolean @default(false)
+  winnersPublished Boolean @default(false)
 
   @@map("site_settings")
 }

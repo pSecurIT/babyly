@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 import { sendCsvEmail } from "@/lib/email";
 import { readAdminSession } from "@/lib/session";
 import { lockPredictionWrites } from "@/lib/prediction-lock";
-import { bankGiftSchema, birthDetailsInputSchema, confirmPhraseFieldSchema, giftListUrlSchema, predictionDeadlineSchema, toPredictedBirthAt } from "@/lib/validation";
+import { bankGiftSchema, birthDetailsInputSchema, confirmPhraseFieldSchema, giftListUrlSchema, predictionDeadlineSchema, toPredictedBirthAt, winnersPublicationSchema } from "@/lib/validation";
 
 export async function saveBirthDetailsAction(formData: FormData) {
   const session = await readAdminSession();
@@ -70,13 +70,49 @@ export async function clearBirthDetailsAction(formData: FormData) {
 
   const result = await prisma.$transaction(async (tx) => {
     await lockPredictionWrites(tx);
-    return tx.birthDetails.deleteMany({ where: { id: "singleton" } });
+    const deleted = await tx.birthDetails.deleteMany({ where: { id: "singleton" } });
+    if (deleted.count > 0) {
+      await tx.siteSetting.updateMany({ where: { id: "singleton" }, data: { winnersPublished: false } });
+    }
+    return deleted;
   });
   if (result.count === 0) {
     redirect("/admin/instellingen?birthDetails=missing");
   }
   console.info("[admin-audit] birth_details_cleared");
   redirect("/admin/instellingen?birthDetails=cleared");
+}
+
+export async function setWinnersPublicationAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin/instellingen?winners=csrf");
+  }
+  const parsed = winnersPublicationSchema.safeParse({ published: formData.get("published") });
+  if (!parsed.success) {
+    redirect("/admin/instellingen?winners=invalid");
+  }
+  const published = parsed.data.published === "true";
+  const result = await prisma.$transaction(async (tx) => {
+    await lockPredictionWrites(tx);
+    if (published && !(await tx.birthDetails.findUnique({ where: { id: "singleton" }, select: { id: true } }))) {
+      return "missing" as const;
+    }
+    await tx.siteSetting.upsert({
+      where: { id: "singleton" },
+      create: { id: "singleton", winnersPublished: published },
+      update: { winnersPublished: published },
+    });
+    return "saved" as const;
+  });
+  if (result === "missing") {
+    redirect("/admin/instellingen?winners=missing");
+  }
+  console.info(published ? "[admin-audit] winners_published" : "[admin-audit] winners_unpublished");
+  redirect(`/admin/instellingen?winners=${published ? "published" : "unpublished"}`);
 }
 
 export async function savePredictionDeadlineAction(formData: FormData) {
