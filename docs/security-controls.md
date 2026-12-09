@@ -121,7 +121,7 @@ Grenzen:
 
 1. **Honeypot**: verborgen veld in formulieren (niet geïmplementeerd in huidige code — TODO)
 2. **Cooldown**: optionele vertraging op verdachte requests (niet geïmplementeerd — TODO)
-3. **Geen bulk endpoints**: geen publieke route voor lijst/export van deelnemersdata
+3. **Beperkte publieke uitslag**: na publicatie zijn namen, voorspellingen en scores van de top 3 en de geboortegegevens behalve de achternaam openbaar; de e-mailopzoekfunctie geeft één voorspelling, plaats en score terug zonder verificatie. Er is geen publieke lijst/export van alle deelnemers.
 4. **Admin export**: alleen noodzakelijke velden, formule-neutralisatie, beveiligde headers
 
 ## Bekende Gaps (volgens `gap-assessment.md`)

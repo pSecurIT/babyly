@@ -37,6 +37,7 @@ model SiteSetting {
   bankMessage   String?
   predictionDeadline DateTime?
   predictionDeadlineConfigured Boolean @default(false)
+  winnersPublished Boolean @default(false)
 
   @@map("site_settings")
 }
@@ -44,6 +45,7 @@ model SiteSetting {
 model BirthDetails {
   id          String   @id
   name        String
+  lastName    String?
   gender      Gender
   weightGrams Int
   heightCm    Int

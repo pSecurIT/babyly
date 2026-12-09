@@ -42,6 +42,7 @@ vi.mock("@/app/admin/actions", () => ({
   saveBankGiftAction: vi.fn(),
   saveBirthDetailsAction: vi.fn(),
   savePredictionDeadlineAction: vi.fn(),
+  setWinnersPublicationAction: vi.fn(),
   resetPredictionAction: vi.fn(),
   clearPredictionsAction: vi.fn(),
   clearAddressesAction: vi.fn(),
@@ -177,7 +178,7 @@ describe("CSRF-dekking van paginaformulieren", () => {
       prediction: 1,
       address: 1,
       admin: 0,
-      adminSettings: 5,
+      adminSettings: 6,
       adminPredictions: 4,
       adminAddresses: 4,
       adminEmail: 0,
@@ -224,12 +225,16 @@ describe("CSRF-dekking van paginaformulieren", () => {
   it("toont de bevestigde verwijderactie alleen als geboortegegevens bestaan", async () => {
     await renderPages();
     mockPrisma.birthDetails.findUnique.mockResolvedValue({
-      name: "Emma", gender: "girl", weightGrams: 3500, heightCm: 50, birthAt: new Date("2026-09-15T10:00:00Z"),
+      name: "Emma", lastName: "Jansen", gender: "girl", weightGrams: 3500, heightCm: 50, birthAt: new Date("2026-09-15T10:00:00Z"),
     });
     const html = renderToStaticMarkup(await AdminSettingsPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("VERWIJDER GEBOORTEGEGEVENS");
     expect(html).toContain("Geboortegegevens verwijderen");
-    expect(csrfFormCount(html)).toBe(6);
+    expect(html).toContain("Voornaam");
+    expect(html).toContain("Achternaam");
+    expect(html).toContain('name="lastName"');
+    expect(html).toContain('value="Jansen"');
+    expect(csrfFormCount(html)).toBe(7);
     mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
     const withoutBirth = renderToStaticMarkup(await AdminSettingsPage({ searchParams: Promise.resolve({}) }));
     expect(withoutBirth).not.toContain("Geboortegegevens verwijderen");

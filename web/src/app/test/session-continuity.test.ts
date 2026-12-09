@@ -43,6 +43,7 @@ describe("hergebruik van een bestaande sessie tussen beide flows", () => {
     mockReadGuestSession.mockReset();
     mockReadGuestSession.mockResolvedValue(activeSession);
     mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
+    mockPrisma.siteSetting.findUnique.mockResolvedValue(null);
     mockPrisma.participant.findUnique.mockReset();
     mockPrisma.participant.findUnique.mockResolvedValue(null);
   });
@@ -95,6 +96,21 @@ describe("hergebruik van een bestaande sessie tussen beide flows", () => {
     expect(form).toContain("/deelnemen/adres/formulier");
     expect(home).not.toContain("/deelnemen/voorspelling/formulier");
     expect(home).toContain("/deelnemen/adres/formulier");
+  });
+
+  it("toont de uitslag alleen na publicatie aan gasten en bezoekers", async () => {
+    mockPrisma.birthDetails.findUnique.mockResolvedValue({ id: "singleton" });
+    expect(renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }))).not.toContain('href="/winnaars"');
+    mockPrisma.siteSetting.findUnique.mockResolvedValue({ winnersPublished: true });
+    const guest = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }));
+    expect(guest).toContain('href="/winnaars"');
+    expect(guest).not.toContain("/deelnemen/voorspelling/formulier");
+    expect(guest).toContain("/deelnemen/adres/formulier");
+    mockReadGuestSession.mockResolvedValue(null);
+    const visitor = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }));
+    expect(visitor).toContain('href="/winnaars"');
+    mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
+    expect(renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }))).not.toContain('href="/winnaars"');
   });
 
   it("toont het formulier weer na heropening, ook met een oude gesloten-melding in de URL", async () => {

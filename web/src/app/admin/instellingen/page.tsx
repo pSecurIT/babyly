@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { readAdminSession } from "@/lib/session";
-import { clearBirthDetailsAction, purgeAllAction, saveBankGiftAction, saveBirthDetailsAction, saveGiftListAction, savePredictionDeadlineAction } from "@/app/admin/actions";
+import { clearBirthDetailsAction, purgeAllAction, saveBankGiftAction, saveBirthDetailsAction, saveGiftListAction, savePredictionDeadlineAction, setWinnersPublicationAction } from "@/app/admin/actions";
 import { getCsrfToken } from "@/lib/csrf";
 import { DEFAULT_BANK_MESSAGE } from "@/lib/gift-list";
 import { AdminTabs } from "@/components/admin/AdminTabs";
@@ -90,8 +90,12 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
           <form action={saveBirthDetailsAction} className="mt-4 space-y-3">
             <input type="hidden" name="csrfToken" value={csrfToken} />
             <label className="block">
-              <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Naam</span>
+              <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Voornaam</span>
               <input required name="name" maxLength={80} defaultValue={birthDetails?.name ?? ""} className="baby-input" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Achternaam</span>
+              <input required name="lastName" maxLength={80} defaultValue={birthDetails?.lastName ?? ""} className="baby-input" />
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-bold text-[#2b4a3a]">Geslacht</span>
@@ -134,6 +138,29 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
               />
             </div>
           )}
+        </section>
+
+        <section className="mt-8 rounded-2xl border border-[#cfecc7] bg-white p-5">
+          <h2 className="text-lg font-bold text-[#234a37]">Uitslag publiceren</h2>
+          <p className="mt-2 text-sm text-[#4f6a5d]">
+            {siteSetting?.winnersPublished && birthDetails
+              ? "De uitslag is openbaar. Correcties aan de geboortegegevens worden direct verwerkt."
+              : "De uitslag is nog niet openbaar. Bevestig eerst de geboortegegevens om de uitslag te publiceren."}
+          </p>
+          <p className="mt-2 text-sm text-[#4f6a5d]">
+            De namen en voorspellingen van de top 3 en de bevestigde geboortegegevens (behalve de achternaam) worden openbaar. Iedereen die een e-mailadres kent, kan de bijbehorende plaats, punten en voorspelling opzoeken.
+          </p>
+          {params.winners === "published" && <p role="status" className="mt-3 text-sm text-[#234a37]">De uitslag is gepubliceerd.</p>}
+          {params.winners === "unpublished" && <p role="status" className="mt-3 text-sm text-[#234a37]">De uitslag is verborgen.</p>}
+          {params.winners === "missing" && <p role="alert" className="mt-3 text-sm text-[#7a2b2b]">Bevestig eerst de geboortegegevens.</p>}
+          {(params.winners === "csrf" || params.winners === "invalid") && <p role="alert" className="mt-3 text-sm text-[#7a2b2b]">De aanvraag is ongeldig. Vernieuw de pagina en probeer opnieuw.</p>}
+          <form action={setWinnersPublicationAction} className="mt-4">
+            <input type="hidden" name="csrfToken" value={csrfToken} />
+            <input type="hidden" name="published" value={siteSetting?.winnersPublished ? "false" : "true"} />
+            <button type="submit" disabled={!birthDetails && !siteSetting?.winnersPublished} className="baby-button-secondary px-5 py-3 disabled:opacity-40">
+              {siteSetting?.winnersPublished ? "Uitslag verbergen" : "Uitslag publiceren"}
+            </button>
+          </form>
         </section>
 
         <section className="mt-8 rounded-2xl border border-[#cfecc7] bg-white p-5">

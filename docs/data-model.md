@@ -9,9 +9,10 @@ Minimaal relationeel model met harde server-side constraints. Beheerd via Prisma
 De singletonrij (`id = "singleton"`) bevat `giftListUrl`, een nullable URL naar de geboortelijst. Een lege instelling verbergt de link. De migratie initialiseert de rij; `prisma db push` voert deze migratiedata niet uit.
 De velden `bankAccount` en `bankMessage` bevatten optioneel het rekeningnummer en de begeleidende tekst voor een geldcadeau. Zonder rekeningnummer wordt deze optie niet getoond.
 `predictionDeadline` is een optioneel sluitingstijdstip. `predictionDeadlineConfigured` onderscheidt een bewust uitgeschakelde deadline van een nog niet ingestelde deadline, waarvoor de eventuele bestaande omgevingswaarde geldt.
+`winnersPublished` is standaard `false` en bepaalt of de uitslag openbaar is; het verwijderen van geboortegegevens zet dit terug naar `false`.
 
 ### birth_details
-Een optionele singletonrij (`id = "singleton"`) bevat de bevestigde naam, `gender`, `weightGrams`, `heightCm`, `birthAt` en `updatedAt`. De aanwezigheid van deze rij sluit het invullen en wijzigen van voorspellingen. De gegevens zijn alleen voor admins zichtbaar en worden niet verwijderd bij een purge van deelnemers.
+Een optionele singletonrij (`id = "singleton"`) bevat de bevestigde voornaam (`name`), achternaam (`lastName`), `gender`, `weightGrams`, `heightCm`, `birthAt` en `updatedAt`. `lastName` is nullable voor bestaande rijen van vóór de migratie, maar verplicht bij het opslaan van geboortegegevens. De aanwezigheid van deze rij sluit het invullen en wijzigen van voorspellingen. Na publicatie zijn de gegevens behalve de achternaam zichtbaar bij de uitslag. Een purge van deelnemers verwijdert ze niet.
 
 ### participants
 | Veld | Type | Constraints |

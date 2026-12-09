@@ -6,8 +6,8 @@ const { mockReadAdminSession, mockValidateCsrfToken, mockPrisma } = vi.hoisted((
   const mockPrisma = {
     $transaction: vi.fn(),
     $executeRaw: vi.fn(),
-    birthDetails: { upsert: vi.fn(), deleteMany: vi.fn() },
-    siteSetting: { upsert: vi.fn() },
+    birthDetails: { upsert: vi.fn(), deleteMany: vi.fn(), findUnique: vi.fn() },
+    siteSetting: { upsert: vi.fn(), updateMany: vi.fn() },
     participant: {
       delete: vi.fn(),
       deleteMany: vi.fn(),
@@ -54,6 +54,7 @@ import {
   resetPredictionAction,
   saveBirthDetailsAction,
   savePredictionDeadlineAction,
+  setWinnersPublicationAction,
 } from "@/app/admin/actions";
 import { CLEAR_ALL_PHRASE, CLEAR_BIRTH_DETAILS_PHRASE } from "@/lib/admin-clear-phrases";
 
@@ -65,7 +66,9 @@ describe("admin acties", () => {
     mockPrisma.$executeRaw.mockReset();
     mockPrisma.birthDetails.upsert.mockReset();
     mockPrisma.birthDetails.deleteMany.mockReset();
+    mockPrisma.birthDetails.findUnique.mockReset();
     mockPrisma.siteSetting.upsert.mockReset();
+    mockPrisma.siteSetting.updateMany.mockReset();
     mockPrisma.participant.delete.mockReset();
     mockPrisma.participant.deleteMany.mockReset();
     mockPrisma.prediction.deleteMany.mockReset();
@@ -79,7 +82,7 @@ describe("admin acties", () => {
 
   it("beveiligt en valideert geboortegegevens voordat ze worden opgeslagen", async () => {
     const form = new FormData();
-    for (const [key, value] of Object.entries({ name: "Emma", gender: "girl", weightKg: "3.456", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
+    for (const [key, value] of Object.entries({ name: "Emma", lastName: "  Jansen  ", gender: "girl", weightKg: "3.456", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
     mockReadAdminSession.mockResolvedValue(null);
     await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/login");
     mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
@@ -92,10 +95,23 @@ describe("admin acties", () => {
     mockPrisma.$transaction.mockImplementation(async (callback) => callback(mockPrisma));
     await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=saved");
     expect(mockPrisma.birthDetails.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      create: expect.objectContaining({ name: "Emma", weightGrams: 3456 }),
-      update: expect.objectContaining({ name: "Emma", weightGrams: 3456 }),
+      create: expect.objectContaining({ name: "Emma", lastName: "Jansen", weightGrams: 3456 }),
+      update: expect.objectContaining({ name: "Emma", lastName: "Jansen", weightGrams: 3456 }),
     }));
     expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(mockPrisma.birthDetails.upsert.mock.invocationCallOrder[0]);
+  });
+
+  it("weigert ontbrekende of onveilige achternamen bij geboortegegevens", async () => {
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    const form = new FormData();
+    for (const [key, value] of Object.entries({ name: "Emma", gender: "girl", weightKg: "3.5", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
+
+    for (const lastName of [null, " ", "<script>", "a".repeat(81)]) {
+      if (lastName === null) form.delete("lastName");
+      else form.set("lastName", lastName);
+      await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=invalid");
+    }
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("verwijdert geboortegegevens alleen met adminsessie, CSRF en bevestigingszin", async () => {
@@ -118,7 +134,30 @@ describe("admin acties", () => {
     expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(mockPrisma.birthDetails.deleteMany.mock.invocationCallOrder[0]);
     expect(mockPrisma.prediction.deleteMany).not.toHaveBeenCalled();
     expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
+    expect(mockPrisma.siteSetting.updateMany).toHaveBeenCalledWith({ where: { id: "singleton" }, data: { winnersPublished: false } });
     await expect(clearBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=missing");
+  });
+
+  it("publiceert alleen met adminsessie, CSRF-token en bevestigde geboortegegevens", async () => {
+    const form = new FormData();
+    form.set("published", "true");
+    mockReadAdminSession.mockResolvedValue(null);
+    await expect(setWinnersPublicationAction(form)).rejects.toThrow("/admin/login");
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    mockValidateCsrfToken.mockResolvedValueOnce(false);
+    await expect(setWinnersPublicationAction(form)).rejects.toThrow("winners=csrf");
+    form.set("published", "wrong");
+    await expect(setWinnersPublicationAction(form)).rejects.toThrow("winners=invalid");
+    form.set("published", "true");
+    mockPrisma.$transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    mockPrisma.birthDetails.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "singleton" });
+    await expect(setWinnersPublicationAction(form)).rejects.toThrow("winners=missing");
+    expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
+    await expect(setWinnersPublicationAction(form)).rejects.toThrow("winners=published");
+    expect(mockPrisma.siteSetting.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { winnersPublished: true } }));
+    form.set("published", "false");
+    await expect(setWinnersPublicationAction(form)).rejects.toThrow("winners=unpublished");
+    expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ update: { winnersPublished: false } }));
   });
 
   it("slaat een optionele sluitingsdatum op tot en met het einde van de dag", async () => {

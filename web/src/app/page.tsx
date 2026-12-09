@@ -19,7 +19,7 @@ export default async function Home({ searchParams }: HomeProps) {
       }),
       prisma.siteSetting.findUnique({
         where: { id: "singleton" },
-        select: { giftListUrl: true, bankAccount: true, bankMessage: true },
+        select: { giftListUrl: true, bankAccount: true, bankMessage: true, winnersPublished: true },
       }),
       prisma.birthDetails.findUnique({ where: { id: "singleton" }, select: { id: true } }),
     ]);
@@ -53,6 +53,12 @@ export default async function Home({ searchParams }: HomeProps) {
               >
                 ✨ Mijn voorspelling invullen
               </a>}
+              {birthDetails && siteSetting?.winnersPublished && <a
+                href="/winnaars"
+                className="baby-button-primary px-6 py-5 text-lg"
+              >
+                🏆 Bekijk de uitslag
+              </a>}
               <a
                 href="/deelnemen/adres/formulier"
                 className="baby-button-secondary px-6 py-5 text-lg"
@@ -74,9 +80,6 @@ export default async function Home({ searchParams }: HomeProps) {
               </div>
             )}
 
-            <p className="mt-6 text-sm text-[#4f6a5d]">
-              Privacy eerst: gegevens zijn niet publiek zichtbaar en alleen bedoeld voor de voorspellingen en het geboortekaartje.
-            </p>
           </div>
         </section>
       </main>
@@ -87,6 +90,10 @@ export default async function Home({ searchParams }: HomeProps) {
   const showAuthRequired = params.auth === "1";
   const showAuthFailed = params.auth === "failed";
   const csrfToken = await getCsrfToken();
+  const [siteSetting, birthDetails] = await Promise.all([
+    prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { winnersPublished: true } }),
+    prisma.birthDetails.findUnique({ where: { id: "singleton" }, select: { id: true } }),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16 sm:py-24">
@@ -106,6 +113,12 @@ export default async function Home({ searchParams }: HomeProps) {
           Vul de geheime toegangscode en je e-mailadres in. We sturen je een eenmalige link waarmee je
           daarna kunt kiezen om je voorspelling in te vullen of je adres achter te laten.
         </p>
+
+        {siteSetting?.winnersPublished && birthDetails && (
+          <a href="/winnaars" className="baby-button-primary mt-6 inline-flex px-6 py-4">
+            🏆 Bekijk de uitslag
+          </a>
+        )}
 
         {showMailSent && (
           <p className="mt-4 rounded-2xl border border-[#a9dba0] bg-[#ebf9ee] p-4 text-[#234a37]">

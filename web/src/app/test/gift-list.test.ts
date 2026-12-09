@@ -153,13 +153,14 @@ describe("geboortelijst voor gasten", () => {
     }
   });
 
-  it("toont de link niet en leest de instelling niet zonder gastsessie", async () => {
+  it("toont of leest de geboortelijst niet zonder gastsessie", async () => {
     mockGuest.mockResolvedValue(null);
     const html = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }));
     expect(html).not.toContain("Geboortelijst bekijken");
     await expect(PredictionThanksPage()).rejects.toThrow("redirect:/?auth=1");
     await expect(AddressThanksPage()).rejects.toThrow("redirect:/?auth=1");
-    expect(mockPrisma.siteSetting.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.siteSetting.findUnique).toHaveBeenCalledOnce();
+    expect(mockPrisma.siteSetting.findUnique).toHaveBeenCalledWith({ where: { id: "singleton" }, select: { winnersPublished: true } });
   });
 
   it("verbergt de link wanneer de instelling nog niet bestaat", async () => {
@@ -217,6 +218,7 @@ describe("geldcadeau voor gasten", () => {
     mockGuest.mockResolvedValue(null);
     const html = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) }));
     expect(html).not.toContain("rekeningnummer");
-    expect(mockPrisma.siteSetting.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.siteSetting.findUnique).toHaveBeenCalledOnce();
+    expect(mockPrisma.siteSetting.findUnique).toHaveBeenCalledWith({ where: { id: "singleton" }, select: { winnersPublished: true } });
   });
 });
