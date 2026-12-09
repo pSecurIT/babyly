@@ -45,12 +45,12 @@ Geverifieerde deelnemer vult veilige babyvoorspelling in. Onbeperkt wijzigen mog
 2. Onbeperkt wijzigen mogelijk tot deadline of bevestiging van geboortegegevens
 3. Alle checks transactioneel (Prisma `$transaction`)
 4. Optionele deadline server-side afgedwongen, tot en met de ingestelde kalenderdag in de tijdzone van de server
-5. Na handmatige publicatie zijn namen, voorspellingen en scores van de top 3 openbaar; een voorspelling en score zijn ook opzoekbaar met een e-mailadres zonder verificatie.
+5. Na handmatige publicatie zijn namen en scores van de top 3 openbaar; plaats en score zijn ook opzoekbaar met een e-mailadres zonder verificatie. Babygegevens en puntenuitleg zijn alleen zichtbaar na opt-in door de admin.
 
 ### Uitslag
 - Punten: juiste voornaam 100, juist geslacht 50, gewicht/lengte/geboortemoment elk maximaal 50. Per volledige 100 gram, 1 cm of uur verschil gaat er één punt af, met een minimum van nul per categorie.
 - Alle opgeslagen voorspellingen tellen mee. Bij gelijke punten wint de voorspelling met de vroegste laatste wijziging; bij dezelfde tijd wordt de voorspelling-ID gebruikt voor een vaste volgorde.
-- Na publicatie toont `/winnaars` de top 3 en de eigen plaats voor ingelogde deelnemers, met per categorie de daadwerkelijke en voorspelde waarden en de berekening. Geboortemomenten worden in de tijdzone van de server met UTC-offset weergegeven. Een e-mailadres kan zonder verificatie worden opgezocht; iedereen die het adres kent kan de bijbehorende voorspelling, plaats en punten zien.
+- Na publicatie toont `/winnaars` de top 3 en de eigen plaats voor ingelogde deelnemers, met alleen na opt-in per categorie de daadwerkelijke en voorspelde waarden en de berekening, en alleen na opt-in de babygegevens. Geboortemomenten worden in de tijdzone van de server met UTC-offset weergegeven. Een e-mailadres kan zonder verificatie worden opgezocht; iedereen die het adres kent kan de bijbehorende plaats en punten zien (en de voorspelde waarden alleen na opt-in).
 
 ## Foutgevallen
 | Fout | Response |

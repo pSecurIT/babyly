@@ -55,6 +55,7 @@ import {
   saveBirthDetailsAction,
   savePredictionDeadlineAction,
   setWinnersPublicationAction,
+  setWinnersVisibilityAction,
 } from "@/app/admin/actions";
 import { CLEAR_ALL_PHRASE, CLEAR_BIRTH_DETAILS_PHRASE } from "@/lib/admin-clear-phrases";
 
@@ -158,6 +159,25 @@ describe("admin acties", () => {
     form.set("published", "false");
     await expect(setWinnersPublicationAction(form)).rejects.toThrow("winners=unpublished");
     expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ update: { winnersPublished: false } }));
+  });
+
+  it("slaat de zichtbaarheidskeuzes op met adminsessie en CSRF, standaard uit", async () => {
+    const form = new FormData();
+    mockReadAdminSession.mockResolvedValue(null);
+    await expect(setWinnersVisibilityAction(form)).rejects.toThrow("/admin/login");
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    mockValidateCsrfToken.mockResolvedValueOnce(false);
+    await expect(setWinnersVisibilityAction(form)).rejects.toThrow("visibility=csrf");
+    expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
+    await expect(setWinnersVisibilityAction(form)).rejects.toThrow("visibility=saved");
+    expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith(expect.objectContaining({
+      update: { winnersShowBirthDetails: false, winnersShowScoreDetails: false },
+    }));
+    form.set("showBirthDetails", "on");
+    await expect(setWinnersVisibilityAction(form)).rejects.toThrow("visibility=saved");
+    expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith(expect.objectContaining({
+      update: { winnersShowBirthDetails: true, winnersShowScoreDetails: false },
+    }));
   });
 
   it("slaat een optionele sluitingsdatum op tot en met het einde van de dag", async () => {

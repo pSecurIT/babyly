@@ -43,6 +43,7 @@ vi.mock("@/app/admin/actions", () => ({
   saveBirthDetailsAction: vi.fn(),
   savePredictionDeadlineAction: vi.fn(),
   setWinnersPublicationAction: vi.fn(),
+  setWinnersVisibilityAction: vi.fn(),
   resetPredictionAction: vi.fn(),
   clearPredictionsAction: vi.fn(),
   clearAddressesAction: vi.fn(),
@@ -178,7 +179,7 @@ describe("CSRF-dekking van paginaformulieren", () => {
       prediction: 1,
       address: 1,
       admin: 0,
-      adminSettings: 6,
+      adminSettings: 7,
       adminPredictions: 4,
       adminAddresses: 4,
       adminEmail: 0,
@@ -234,7 +235,7 @@ describe("CSRF-dekking van paginaformulieren", () => {
     expect(html).toContain("Achternaam");
     expect(html).toContain('name="lastName"');
     expect(html).toContain('value="Jansen"');
-    expect(csrfFormCount(html)).toBe(7);
+    expect(csrfFormCount(html)).toBe(8);
     mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
     const withoutBirth = renderToStaticMarkup(await AdminSettingsPage({ searchParams: Promise.resolve({}) }));
     expect(withoutBirth).not.toContain("Geboortegegevens verwijderen");

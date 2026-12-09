@@ -1,6 +1,6 @@
 import type { PersonalResult } from "@/lib/winner-scoring";
 
-function formatKg(grams: number) {
+export function formatKg(grams: number) {
   return (grams / 1000).toFixed(3).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",");
 }
 
@@ -11,6 +11,9 @@ function calculation(deduction: number, points: number) {
 }
 
 export function ScoreDetails({ result }: { result: PersonalResult }) {
+  if (!result.comparison) {
+    return <p className="font-bold text-[#234a37]">Plaats {result.place} · {result.total} punten</p>;
+  }
   const { actual, predicted, fullHoursDifference } = result.comparison;
   const weightDifference = Math.abs(actual.weightGrams - predicted.weightGrams);
   const heightDifference = Math.abs(actual.heightCm - predicted.heightCm);

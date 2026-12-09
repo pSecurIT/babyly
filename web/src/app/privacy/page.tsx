@@ -31,14 +31,14 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-extrabold text-[#234a37]">Waarom gebruiken we deze gegevens?</h2>
           <p>We gebruiken ze uitsluitend om de babyvoorspelling te beheren en een geboortekaartje te kunnen versturen.</p>
           <p>Als je een voorspelling hebt gedaan maar nog geen adres hebt ingevuld, kan de beheerder je een herinneringsmail sturen om je adres toe te voegen.</p>
-          <p>Na publicatie van de uitslag zijn de namen, voorspellingen, plaatsen en punten van de top 3 openbaar. Ook de bevestigde geboortegegevens behalve de achternaam zijn zichtbaar. Gegevens worden niet gebruikt voor advertenties, tracking of verkoop aan derden.</p>
+          <p>Na publicatie van de uitslag zijn de namen, voorspellingen, plaatsen en punten van de top 3 openbaar. Alleen als de beheerder dat expliciet inschakelt, zijn ook de geboortegegevens (inclusief de volledige naam van de baby) en de uitleg van de punten zichtbaar. Gegevens worden niet gebruikt voor advertenties, tracking of verkoop aan derden.</p>
         </section>
 
         <section className="mt-8 space-y-3 text-[#3c594b]">
           <h2 className="text-xl font-extrabold text-[#234a37]">Wie heeft toegang?</h2>
           <p>De beheerder van Babyly heeft toegang tot deelnemergegevens voor het beheer van de inzendingen en verzending van geboortekaartjes.</p>
           <p>Hosting-, database- en e-maildienstverleners kunnen gegevens technisch verwerken om de dienst te laten werken. Zij krijgen alleen toegang voor die dienstverlening en worden vóór productie geselecteerd op privacy en beveiliging.</p>
-          <p>Adressen en e-mailadressen zijn niet openbaar. Iedereen die een e-mailadres kent, kan na publicatie zonder verificatie de bijbehorende voorspelling, plaats en punten opzoeken.</p>
+          <p>Adressen en e-mailadressen zijn niet openbaar. Iedereen die een e-mailadres kent, kan na publicatie zonder verificatie de bijbehorende plaats en punten opzoeken; de uitleg met voorspelde waarden is alleen beschikbaar als de beheerder die heeft ingeschakeld.</p>
         </section>
 
         <section className="mt-8 space-y-3 text-[#3c594b]">
