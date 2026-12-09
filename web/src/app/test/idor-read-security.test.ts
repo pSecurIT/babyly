@@ -7,6 +7,7 @@ const { mockPrisma, mockReadAdminSession, mockReadGuestSession } = vi.hoisted(()
     prediction: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     addressCard: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    birthDetails: { findUnique: vi.fn().mockResolvedValue(null) },
   },
   mockReadAdminSession: vi.fn(),
   mockReadGuestSession: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("next/navigation", () => ({
 
 import AdminAddressesPage from "@/app/admin/adressen/page";
 import AdminDashboardPage from "@/app/admin/page";
+import AdminSettingsPage from "@/app/admin/instellingen/page";
 import AddressThanksPage from "@/app/deelnemen/adres/bedankt/page";
 import PredictionThanksPage from "@/app/deelnemen/voorspelling/bedankt/page";
 
@@ -88,17 +90,20 @@ describe("IDOR- en ongeautoriseerde leesbeveiliging", () => {
     expect(mockPrisma.addressCard.findUnique).not.toHaveBeenCalled();
   });
 
-  it("weigert een gastsessie op beide admin-leespagina's vóór database-toegang", async () => {
+  it("weigert een gastsessie op admin-leespagina's vóór database-toegang", async () => {
     mockReadAdminSession.mockResolvedValue(null);
 
-    await expect(AdminDashboardPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+    await expect(AdminDashboardPage()).rejects.toThrow(
       "redirect:/admin/login",
     );
+    await expect(AdminSettingsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("redirect:/admin/login");
     await expect(AdminAddressesPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("redirect:/admin/login");
 
     expect(mockPrisma.participant.count).not.toHaveBeenCalled();
     expect(mockPrisma.prediction.findMany).not.toHaveBeenCalled();
     expect(mockPrisma.addressCard.findMany).not.toHaveBeenCalled();
+    expect(mockPrisma.siteSetting.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.birthDetails.findUnique).not.toHaveBeenCalled();
   });
 
   it("laat admin-leespagina's alleen na een admin-sessie data lezen", async () => {
@@ -110,11 +115,14 @@ describe("IDOR- en ongeautoriseerde leesbeveiliging", () => {
     mockPrisma.addressCard.findMany.mockResolvedValue([]);
     mockPrisma.addressCard.count.mockResolvedValue(0);
 
-    await AdminDashboardPage({ searchParams: Promise.resolve({}) });
+    await AdminDashboardPage();
+    await AdminSettingsPage({ searchParams: Promise.resolve({}) });
     await AdminAddressesPage({ searchParams: Promise.resolve({}) });
 
     expect(mockPrisma.participant.count).toHaveBeenCalledTimes(1);
     expect(mockPrisma.prediction.findMany).toHaveBeenCalledTimes(1);
     expect(mockPrisma.addressCard.findMany).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.siteSetting.findUnique).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.birthDetails.findUnique).toHaveBeenCalledTimes(1);
   });
 });

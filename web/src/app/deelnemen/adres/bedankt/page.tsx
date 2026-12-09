@@ -20,6 +20,10 @@ export default async function AddressThanksPage() {
     redirect("/deelnemen/adres/formulier");
   }
   const giftListUrl = await getGiftListUrl();
+  const birthDetails = await prisma.birthDetails.findUnique({
+    where: { id: "singleton" },
+    select: { id: true },
+  });
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16">
@@ -39,9 +43,11 @@ export default async function AddressThanksPage() {
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <a href="/deelnemen/voorspelling/formulier" className="baby-button-primary px-6 py-5 text-center text-lg">
-            🔮 Voorspelling invullen of aanpassen
-          </a>
+          {!birthDetails && (
+            <a href="/deelnemen/voorspelling/formulier" className="baby-button-primary px-6 py-5 text-center text-lg">
+              🔮 Voorspelling invullen of aanpassen
+            </a>
+          )}
           <a href="/deelnemen/adres/formulier" className="baby-button-secondary px-6 py-5 text-center text-lg">
             ✏️ Mijn adres aanpassen
           </a>

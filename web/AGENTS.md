@@ -61,7 +61,9 @@ AdminAllowlist (email@unique)
 
 ## Environment Variables (see `.env.example`)
 
-Required: `DATABASE_URL`, `APP_BASE_URL`, `ACCESS_CODE`, `SESSION_SECRET`, `EMAIL_DELIVERY_MODE`, `ADMIN_EMAILS`, `PRIVACY_CONTACT_EMAIL`, `PREDICTION_DEADLINE_DATE`
+Required: `DATABASE_URL`, `APP_BASE_URL`, `ACCESS_CODE`, `SESSION_SECRET`, `EMAIL_DELIVERY_MODE`, `ADMIN_EMAILS`, `PRIVACY_CONTACT_EMAIL`
+
+Optional: `PREDICTION_DEADLINE_DATE` is a legacy default until the admin saves or clears the deadline.
 
 If `EMAIL_DELIVERY_MODE=provider`: `RESEND_API_KEY`, `EMAIL_FROM`
 

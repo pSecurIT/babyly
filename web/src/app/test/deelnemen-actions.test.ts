@@ -6,6 +6,9 @@ const { mockReadGuestSession, mockValidateCsrfToken, mockCsrfTokenFromForm, mock
   mockCsrfTokenFromForm: vi.fn(),
   mockMarkCrossPromptSeen: vi.fn(),
   mockPrisma: {
+    $executeRaw: vi.fn(),
+    birthDetails: { findUnique: vi.fn() },
+    siteSetting: { findUnique: vi.fn() },
     prediction: {
       findUnique: vi.fn(),
       create: vi.fn(),
@@ -79,6 +82,8 @@ describe("deelnemer server actions", () => {
     mockValidateCsrfToken.mockResolvedValue(true);
     mockCsrfTokenFromForm.mockReturnValue("valid-csrf-token");
     mockMarkCrossPromptSeen.mockResolvedValue(undefined);
+    mockPrisma.birthDetails.findUnique.mockResolvedValue(null);
+    mockPrisma.siteSetting.findUnique.mockResolvedValue(null);
     mockPrisma.prediction.findUnique.mockResolvedValue(null);
     mockPrisma.prediction.create.mockResolvedValue({ id: "prediction-1" });
     mockPrisma.prediction.update.mockResolvedValue({ id: "prediction-1" });
@@ -132,6 +137,34 @@ describe("deelnemer server actions", () => {
       where: { participantId: "participant-1" },
     }));
     expect(mockPrisma.prediction.create).not.toHaveBeenCalled();
+  });
+
+  it("weigert nieuwe en bestaande voorspellingen na bevestiging van de geboorte", async () => {
+    mockPrisma.birthDetails.findUnique.mockResolvedValue({ id: "singleton" });
+    for (const existing of [null, { id: "existing-prediction" }]) {
+      mockPrisma.prediction.findUnique.mockResolvedValue(existing);
+      await expect(submitPredictionAction(createFormData(validPredictionForm))).rejects.toThrow("?error=gesloten");
+    }
+    expect(mockPrisma.prediction.create).not.toHaveBeenCalled();
+    expect(mockPrisma.prediction.update).not.toHaveBeenCalled();
+    expect(mockMarkCrossPromptSeen).not.toHaveBeenCalled();
+    expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(mockPrisma.birthDetails.findUnique.mock.invocationCallOrder[0]);
+  });
+
+  it("weigert inzendingen na de ingestelde sluitingsdatum", async () => {
+    mockPrisma.siteSetting.findUnique.mockResolvedValue({
+      predictionDeadlineConfigured: true,
+      predictionDeadline: new Date("2000-01-01T00:00:00Z"),
+    });
+    await expect(submitPredictionAction(createFormData(validPredictionForm))).rejects.toThrow("?error=verlopen");
+    expect(mockPrisma.prediction.create).not.toHaveBeenCalled();
+    expect(mockPrisma.prediction.update).not.toHaveBeenCalled();
+  });
+
+  it("staat voorspellingen toe als de sluitingsdatum is uitgeschakeld", async () => {
+    mockPrisma.siteSetting.findUnique.mockResolvedValue({ predictionDeadlineConfigured: true, predictionDeadline: null });
+    await expect(submitPredictionAction(createFormData(validPredictionForm))).rejects.toThrow("/deelnemen/voorspelling/bedankt");
+    expect(mockPrisma.prediction.create).toHaveBeenCalled();
   });
 
   it("voegt cross-prompt seen flag toe aan sessie na succesvolle submit", async () => {

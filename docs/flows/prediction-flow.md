@@ -1,7 +1,7 @@
 # Feature A Flow: Voorspelling
 
 ## Doel
-Geverifieerde deelnemer vult veilige babyvoorspelling in. Onbeperkt wijzigen mogelijk tot deadline.
+Geverifieerde deelnemer vult veilige babyvoorspelling in. Onbeperkt wijzigen mogelijk tot de deadline of bevestiging van de geboortegegevens.
 
 ## Stappen
 
@@ -28,22 +28,23 @@ Geverifieerde deelnemer vult veilige babyvoorspelling in. Onbeperkt wijzigen mog
    - Sessie check (`readGuestSession`)
    - CSRF validatie
    - Zod validatie (`predictionInputSchema`)
-   - Deadline check (`PREDICTION_DEADLINE_DATE`)
    - Transactie:
+     - Neem dezelfde PostgreSQL advisory lock als bij bevestiging van de geboorte en wijzigen van de optionele sluitingsdatum; controleer de actuele deadline en of geboortegegevens bestaan.
+     - Zijn de geboortegegevens bevestigd? → inzending en wijziging blokkeren.
      - Geen prediction? → `create`
      - Bestaat? → `update`
    - `markCrossPromptSeen("predictionToAddress")` in sessie
    - Redirect `/deelnemen/voorspelling/bedankt`
 7. **Bedankpagina** (`/deelnemen/voorspelling/bedankt`):
-   - Toont bevestiging + deadline herinnering
-   - Knop "Voorspelling wijzigen" (als deadline nog niet passed)
+   - Toont bevestiging + eventuele deadline
+   - Knop "Voorspelling wijzigen" (zolang voorspellingen open zijn)
    - Knop "Mijn adres toevoegen" → cross-prompt naar Feature B
 
 ## Server-side Regels
 1. Max 1 prediction per participant (unique FK constraint)
-2. Onbeperkt wijzigen mogelijk tot deadline
+2. Onbeperkt wijzigen mogelijk tot deadline of bevestiging van geboortegegevens
 3. Alle checks transactioneel (Prisma `$transaction`)
-4. Deadline server-side afgedwongen
+4. Optionele deadline server-side afgedwongen, tot en met de ingestelde kalenderdag in de tijdzone van de server
 5. Geen publieke inzage in voorspellingen
 
 ## Foutgevallen
@@ -56,10 +57,11 @@ Geverifieerde deelnemer vult veilige babyvoorspelling in. Onbeperkt wijzigen mog
 | Validatiefout | Redirect formulier `?error=validatie` |
 | Ongeldige datum/tijd | Redirect formulier `?error=datumtijd` |
 | Deadline passed | Formulier getoond met waarschuwing, submit geblokkeerd |
+| Geboortegegevens bevestigd | Formulier vervangen door melding; nieuwe en bestaande voorspellingen kunnen niet worden opgeslagen |
 
 ## Implementatiedetails
 - Formulier: Server Component met `defaultValue` uit bestaande prediction
 - CSRF: `getCsrfToken()` via middleware header/cookie
 - Validatie: `predictionInputSchema` (Zod) + `toPredictedBirthAt` helper
 - Cross-prompt: `markCrossPromptSeen` zet flag in sessie cookie
-- Bedankpagina: checkt `isDeadlinePassed` voor wijzig-knop
+- Bedankpagina: verbergt de wijzig-knop na de deadline of bevestiging van de geboorte

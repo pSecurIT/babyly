@@ -1,13 +1,116 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { CLEAR_ADDRESSES_PHRASE, CLEAR_ALL_PHRASE, CLEAR_PREDICTIONS_PHRASE } from "@/lib/admin-clear-phrases";
+import { CLEAR_ADDRESSES_PHRASE, CLEAR_ALL_PHRASE, CLEAR_BIRTH_DETAILS_PHRASE, CLEAR_PREDICTIONS_PHRASE } from "@/lib/admin-clear-phrases";
 import { csrfTokenFromForm, validateCsrfToken } from "@/lib/csrf";
 import { buildAddressesCsv, buildPredictionsCsv } from "@/lib/csv";
 import { prisma } from "@/lib/db";
 import { sendCsvEmail } from "@/lib/email";
 import { readAdminSession } from "@/lib/session";
-import { bankGiftSchema, confirmPhraseFieldSchema, giftListUrlSchema } from "@/lib/validation";
+import { lockPredictionWrites } from "@/lib/prediction-lock";
+import { bankGiftSchema, confirmPhraseFieldSchema, giftListUrlSchema, predictionDeadlineSchema, predictionInputSchema, toPredictedBirthAt } from "@/lib/validation";
+
+export async function saveBirthDetailsAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin/instellingen?birthDetails=csrf");
+  }
+  const parsed = predictionInputSchema.safeParse({
+    name: formData.get("name"),
+    gender: formData.get("gender"),
+    weightKg: formData.get("weightKg"),
+    heightCm: formData.get("heightCm"),
+    birthDate: formData.get("birthDate"),
+    birthTime: formData.get("birthTime"),
+  });
+  if (!parsed.success) {
+    redirect("/admin/instellingen?birthDetails=invalid");
+  }
+  const birthAt = toPredictedBirthAt(parsed.data.birthDate, parsed.data.birthTime);
+  if (!birthAt) {
+    redirect("/admin/instellingen?birthDetails=invalid");
+  }
+
+  const details = {
+    name: parsed.data.name,
+    gender: parsed.data.gender,
+    weightGrams: Math.round(parsed.data.weightKg * 1000),
+    heightCm: parsed.data.heightCm,
+    birthAt,
+  };
+  await prisma.$transaction(async (tx) => {
+    await lockPredictionWrites(tx);
+    await tx.birthDetails.upsert({
+      where: { id: "singleton" },
+      create: { id: "singleton", ...details },
+      update: details,
+    });
+  });
+  console.info("[admin-audit] birth_details_saved");
+  redirect("/admin/instellingen?birthDetails=saved");
+}
+
+export async function clearBirthDetailsAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin/instellingen?birthDetails=csrf");
+  }
+  const confirmation = confirmPhraseFieldSchema.safeParse({ confirm: formData.get("confirm") });
+  if (!confirmation.success || confirmation.data.confirm !== CLEAR_BIRTH_DETAILS_PHRASE) {
+    redirect("/admin/instellingen?birthDetails=confirmation");
+  }
+
+  const result = await prisma.$transaction(async (tx) => {
+    await lockPredictionWrites(tx);
+    return tx.birthDetails.deleteMany({ where: { id: "singleton" } });
+  });
+  if (result.count === 0) {
+    redirect("/admin/instellingen?birthDetails=missing");
+  }
+  console.info("[admin-audit] birth_details_cleared");
+  redirect("/admin/instellingen?birthDetails=cleared");
+}
+
+export async function savePredictionDeadlineAction(formData: FormData) {
+  const session = await readAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+  if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
+    redirect("/admin/instellingen?predictionDeadline=csrf");
+  }
+  const parsed = predictionDeadlineSchema.safeParse({ predictionDeadline: formData.get("predictionDeadline") });
+  if (!parsed.success) {
+    redirect("/admin/instellingen?predictionDeadline=invalid");
+  }
+  const value = parsed.data.predictionDeadline;
+  let predictionDeadline: Date | null = null;
+  if (value) {
+    const date = toPredictedBirthAt(value, "00:00");
+    if (!date) {
+      redirect("/admin/instellingen?predictionDeadline=invalid");
+    }
+    date.setDate(date.getDate() + 1);
+    date.setMilliseconds(-1);
+    predictionDeadline = date;
+  }
+  await prisma.$transaction(async (tx) => {
+    await lockPredictionWrites(tx);
+    await tx.siteSetting.upsert({
+      where: { id: "singleton" },
+      create: { id: "singleton", predictionDeadline, predictionDeadlineConfigured: true },
+      update: { predictionDeadline, predictionDeadlineConfigured: true },
+    });
+  });
+  console.info("[admin-audit] prediction_deadline_saved");
+  redirect("/admin/instellingen?predictionDeadline=saved");
+}
 
 export async function saveGiftListAction(formData: FormData) {
   const session = await readAdminSession();
@@ -15,11 +118,11 @@ export async function saveGiftListAction(formData: FormData) {
     redirect("/admin/login");
   }
   if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
-    redirect("/admin?giftList=csrf");
+    redirect("/admin/instellingen?giftList=csrf");
   }
   const parsed = giftListUrlSchema.safeParse({ giftListUrl: formData.get("giftListUrl") });
   if (!parsed.success) {
-    redirect("/admin?giftList=invalid");
+    redirect("/admin/instellingen?giftList=invalid");
   }
 
   const giftListUrl = parsed.data.giftListUrl || null;
@@ -29,7 +132,7 @@ export async function saveGiftListAction(formData: FormData) {
     update: { giftListUrl },
   });
   console.info("[admin-audit] gift_list_updated");
-  redirect("/admin?giftList=saved");
+  redirect("/admin/instellingen?giftList=saved");
 }
 
 export async function saveBankGiftAction(formData: FormData) {
@@ -38,14 +141,14 @@ export async function saveBankGiftAction(formData: FormData) {
     redirect("/admin/login");
   }
   if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
-    redirect("/admin?bankGift=csrf");
+    redirect("/admin/instellingen?bankGift=csrf");
   }
   const parsed = bankGiftSchema.safeParse({
     bankAccount: formData.get("bankAccount"),
     bankMessage: formData.get("bankMessage"),
   });
   if (!parsed.success) {
-    redirect("/admin?bankGift=invalid");
+    redirect("/admin/instellingen?bankGift=invalid");
   }
 
   const bankAccount = parsed.data.bankAccount || null;
@@ -56,7 +159,7 @@ export async function saveBankGiftAction(formData: FormData) {
     update: { bankAccount, bankMessage },
   });
   console.info("[admin-audit] bank_gift_updated");
-  redirect("/admin?bankGift=saved");
+  redirect("/admin/instellingen?bankGift=saved");
 }
 
 export async function deleteParticipantAction(formData: FormData) {
@@ -105,11 +208,11 @@ export async function purgeAllAction(formData: FormData) {
     redirect("/admin/login");
   }
   if (!(await validateCsrfToken(csrfTokenFromForm(formData)))) {
-    redirect("/admin?error=ongeldig");
+    redirect("/admin/instellingen?error=ongeldig");
   }
   const confirmParsed = confirmPhraseFieldSchema.safeParse({ confirm: formData.get("confirm") });
   if (!confirmParsed.success || confirmParsed.data.confirm !== CLEAR_ALL_PHRASE) {
-    redirect("/admin?error=bevestiging");
+    redirect("/admin/instellingen?error=bevestiging");
   }
 
   await prisma.$transaction([
@@ -118,7 +221,7 @@ export async function purgeAllAction(formData: FormData) {
   ]);
   console.info("[admin-audit] participant_data_purged");
 
-  redirect("/admin?purged=1");
+  redirect("/admin/instellingen?purged=1");
 }
 
 export async function clearPredictionsAction(formData: FormData) {

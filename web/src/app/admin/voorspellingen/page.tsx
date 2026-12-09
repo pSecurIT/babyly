@@ -11,6 +11,7 @@ import { CLEAR_PREDICTIONS_PHRASE } from "@/lib/admin-clear-phrases";
 import { getCsrfToken } from "@/lib/csrf";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 import { ConfirmClearForm } from "@/components/admin/ConfirmClearForm";
+import { isPredictionAfterBirthDate } from "@/lib/prediction-deadline";
 
 type AdminPredictionsProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -25,6 +26,10 @@ export default async function AdminPredictionsPage({ searchParams }: AdminPredic
   const params = await searchParams;
   const csrfToken = await getCsrfToken();
 
+  const birthDetails = await prisma.birthDetails.findUnique({
+    where: { id: "singleton" },
+    select: { birthAt: true },
+  });
   const predictions = await prisma.prediction.findMany({
     select: {
       id: true,
@@ -86,6 +91,9 @@ export default async function AdminPredictionsPage({ searchParams }: AdminPredic
         <p className="mt-6 text-[#4f6a5d]">
           {predictions.length} voorspelling{predictions.length === 1 ? "" : "en"} ingevuld.
         </p>
+        {birthDetails && (
+          <p className="mt-2 text-sm text-[#4f6a5d]">Voorspellingen die op of na de geboortedatum zijn ingevuld of aangepast, zijn gemarkeerd.</p>
+        )}
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a href="/api/admin/export/predictions" className="baby-button-secondary px-4 py-2 text-sm">
@@ -122,6 +130,7 @@ export default async function AdminPredictionsPage({ searchParams }: AdminPredic
                 <th className="py-2 pr-4">Gewicht</th>
                 <th className="py-2 pr-4">Lengte</th>
                 <th className="py-2 pr-4">Geboortemoment</th>
+                <th className="py-2 pr-4">Controle</th>
                 <th className="py-2 pr-4">Acties</th>
               </tr>
             </thead>
@@ -135,6 +144,11 @@ export default async function AdminPredictionsPage({ searchParams }: AdminPredic
                   <td className="py-2 pr-4">{(prediction.weightGrams / 1000).toFixed(2)} kg</td>
                   <td className="py-2 pr-4">{prediction.heightCm} cm</td>
                   <td className="py-2 pr-4">{prediction.predictedBirthAt.toLocaleString("nl-NL")}</td>
+                  <td className="py-2 pr-4">
+                    {birthDetails && isPredictionAfterBirthDate(prediction.createdAt, prediction.updatedAt, birthDetails.birthAt)
+                      ? <span className="font-bold text-[#a03d3d]">Op of na geboortedatum</span>
+                      : "—"}
+                  </td>
                   <td className="py-2 pr-4">
                     <div className="flex gap-2">
                       <form action={resetPredictionAction}>
@@ -157,7 +171,7 @@ export default async function AdminPredictionsPage({ searchParams }: AdminPredic
               ))}
               {predictions.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-4 text-center text-[#4f6a5d]">
+                  <td colSpan={9} className="py-4 text-center text-[#4f6a5d]">
                     Nog geen voorspellingen.
                   </td>
                 </tr>

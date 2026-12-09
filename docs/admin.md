@@ -21,14 +21,28 @@ Overzichtspagina met statistieken (geen ruwe tabellen meer); ruwe data staat in 
 
 Stat-berekeningen zijn pure functies in `src/lib/admin-stats.ts` (los van Prisma, eenvoudig te testen).
 
+## Tabblad Instellingen (`/admin/instellingen`, `src/app/admin/instellingen/page.tsx`)
+
+### Geboortegegevens
+- Bevestig naam, geslacht, gewicht, lengte, geboortedatum en tijd bij Instellingen. Alle velden zijn verplicht en gebruiken dezelfde validatiegrenzen als voorspellingen.
+- Opslaan sluit voorspellingen direct voor nieuwe inzendingen en wijzigingen, ook als het formulier al openstond. Een admin kan de gegevens corrigeren zonder te heropenen.
+- Bij een onterechte bevestiging kan een admin alle geboortegegevens verwijderen met de bevestigingszin `VERWIJDER GEBOORTEGEGEVENS`. Bestaande voorspellingen blijven bewaard en gasten kunnen weer voorspellingen invullen of aanpassen, tenzij de sluitingsdatum is verstreken. De gegevens kunnen later opnieuw worden bevestigd.
+- De gegevens zijn alleen zichtbaar voor admins en blijven bewaard bij een purge van deelnemergegevens. De adresflow blijft beschikbaar.
+- Het voorspellingenoverzicht markeert inzendingen die op of na de geboortedatum zijn aangemaakt of voor het laatst gewijzigd, ook als dat vóór het geboortetijdstip op die dag gebeurde. De vergelijking gebruikt de lokale tijdzone van de server; correcties van de geboortedatum werken de markering automatisch bij.
+
+### Sluitingsdatum voorspellingen
+- Bij Instellingen kan een admin optioneel een datum instellen of wissen. Inzenden en wijzigen kan tot en met die dag in de lokale tijdzone van de server, tenzij de geboorte eerder is bevestigd.
+- Tot een admin deze instelling opslaat, blijft een expliciet ingestelde `PREDICTION_DEADLINE_DATE` geldig. Zonder omgevingswaarde en zonder admininstelling is er geen deadline. De instelling blijft bewaard bij een purge.
+- De deadline wijzigen en voorspellingen opslaan gebruiken dezelfde transactionele lock, zodat een open formulier geen verouderde sluitingsdatum kan omzeilen.
+
 ### Geboortelijst
-- Beheer de link op het dashboard. Een lege link verbergt de knop en de uitnodigingen voor gasten.
+- Beheer de link bij Instellingen. Een lege link verbergt de knop en de uitnodigingen voor gasten.
 - Alleen absolute HTTP(S)-links zijn toegestaan; wijzigingen vereisen een adminsessie en een geldig CSRF-token.
 - De link staat op de ingelogde homepage en op beide bedankpagina's en opent in een nieuw tabblad. Een purge van deelnemergegevens verwijdert deze instelling niet.
 - De migratie initialiseert de link met de opgegeven geboortelijst. Bij een lokale database die alleen met `prisma db push` is gemaakt, vult een admin de link zelf in.
 
 ### Geldcadeau
-- Beheer het rekeningnummer en de begeleidende tekst op het dashboard. Laat het rekeningnummer leeg om de optie te verbergen; de tekst blijft bewaard.
+- Beheer het rekeningnummer en de begeleidende tekst bij Instellingen. Laat het rekeningnummer leeg om de optie te verbergen; de tekst blijft bewaard.
 - Een ingevuld rekeningnummer vereist een begeleidende tekst. De gegevens verschijnen alleen voor ingelogde gasten op de homepage, onder de geboortelijstknop, en blijven beschikbaar als de geboortelijstlink leeg is.
 - Deze instelling is onafhankelijk van de geboortelijst en wordt niet verwijderd bij een purge van deelnemergegevens.
 
@@ -40,7 +54,7 @@ Stat-berekeningen zijn pure functies in `src/lib/admin-stats.ts` (los van Prisma
 Kolommen: Deelnemer naam, E-mail, Gegokte naam, Geslacht, Gewicht (kg), Lengte (cm), Geboortemoment, Acties
 
 ### Acties per rij
-- **Reset**: `resetPredictionAction` → verwijdert prediction → deelnemer kan opnieuw invullen
+- **Reset**: `resetPredictionAction` → verwijdert prediction; opnieuw invullen kan alleen zolang voorspellingen open zijn
 - **Verwijder**: `deleteParticipantAction` → cascade delete participant + prediction + address + tokens
 
 ### Bulk acties
@@ -114,13 +128,14 @@ Twee subtabs: **Versturen** (`/admin/email`) en **Sjablonen** (`/admin/email/sja
 | Bestand | Doel |
 |---------|------|
 | `src/app/admin/page.tsx` | Statistieken-dashboard (Server Component) |
+| `src/app/admin/instellingen/page.tsx` | Instellingen en gevarenzone |
 | `src/app/admin/voorspellingen/page.tsx` | Tabblad met ruwe voorspellingendata |
 | `src/app/admin/adressen/page.tsx` | Tabblad met ruwe adresdata |
 | `src/app/admin/actions.ts` | Server Actions (delete, reset, purge, clear, mail-csv) |
 | `src/lib/admin-stats.ts` | Pure statistiekberekeningen voor het dashboard |
 | `src/lib/csv.ts` | Gedeelde CSV-bouwfuncties (predictions/addresses) |
 | `src/components/admin/charts.tsx` | Donut/bar chart/tag cloud/progress bar componenten |
-| `src/components/admin/AdminTabs.tsx` | Tabnavigatie tussen overzicht/voorspellingen/adressen |
+| `src/components/admin/AdminTabs.tsx` | Tabnavigatie tussen adminpagina's |
 | `src/components/admin/ConfirmClearForm.tsx` | Client component voor getypte bevestiging bij wissen |
 | `src/app/api/admin/export/predictions/route.ts` | CSV export endpoint (voorspellingen) |
 | `src/app/api/admin/export/addresses/route.ts` | CSV export endpoint (adressen) |

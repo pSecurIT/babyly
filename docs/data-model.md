@@ -8,6 +8,10 @@ Minimaal relationeel model met harde server-side constraints. Beheerd via Prisma
 ### site_settings
 De singletonrij (`id = "singleton"`) bevat `giftListUrl`, een nullable URL naar de geboortelijst. Een lege instelling verbergt de link. De migratie initialiseert de rij; `prisma db push` voert deze migratiedata niet uit.
 De velden `bankAccount` en `bankMessage` bevatten optioneel het rekeningnummer en de begeleidende tekst voor een geldcadeau. Zonder rekeningnummer wordt deze optie niet getoond.
+`predictionDeadline` is een optioneel sluitingstijdstip. `predictionDeadlineConfigured` onderscheidt een bewust uitgeschakelde deadline van een nog niet ingestelde deadline, waarvoor de eventuele bestaande omgevingswaarde geldt.
+
+### birth_details
+Een optionele singletonrij (`id = "singleton"`) bevat de bevestigde naam, `gender`, `weightGrams`, `heightCm`, `birthAt` en `updatedAt`. De aanwezigheid van deze rij sluit het invullen en wijzigen van voorspellingen. De gegevens zijn alleen voor admins zichtbaar en worden niet verwijderd bij een purge van deelnemers.
 
 ### participants
 | Veld | Type | Constraints |
@@ -131,6 +135,7 @@ Geen rij = standaardtekst uit `src/lib/email-template-defs.ts`.
 3. Maximaal 1 address card per participant (unique FK)
 4. Prediction create/update: transactioneel
 5. Magic link: single-use via atomische `usedAt` update
+6. Geboorte bevestigen of verwijderen, deadline wijzigen en voorspellingen opslaan gebruiken dezelfde transactionele PostgreSQL advisory lock; de sluiting wordt na het verkrijgen van de lock gecontroleerd.
 
 ## Indexes
 - `participants(email)`

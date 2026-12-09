@@ -63,6 +63,9 @@ describe("business rules en flowafhandeling", () => {
     mockReadGuestSession.mockResolvedValue({ sub: "participant-123", scope: "guest", exp: 9999999999 });
 
     const tx = {
+      $executeRaw: vi.fn(),
+      siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+      birthDetails: { findUnique: vi.fn().mockResolvedValue(null) },
       participant: {
         update: vi.fn().mockResolvedValue(undefined),
       },
@@ -103,6 +106,9 @@ describe("business rules en flowafhandeling", () => {
     mockReadGuestSession.mockResolvedValue({ sub: "participant-123", scope: "guest", exp: 9999999999 });
 
     const tx = {
+      $executeRaw: vi.fn(),
+      siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+      birthDetails: { findUnique: vi.fn().mockResolvedValue(null) },
       participant: {
         update: vi.fn().mockResolvedValue(undefined),
       },

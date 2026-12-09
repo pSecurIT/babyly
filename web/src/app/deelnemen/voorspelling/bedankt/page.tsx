@@ -1,20 +1,16 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { readGuestSession } from "@/lib/session";
-import { getEnv } from "@/lib/env";
 import { BackButton } from "@/components/BackButton";
 import { GiftListInvitation } from "@/components/GiftListInvitation";
 import { getGiftListUrl } from "@/lib/gift-list";
+import { getPredictionDeadline } from "@/lib/prediction-deadline";
 
 export default async function PredictionThanksPage() {
   const session = await readGuestSession();
   if (!session) {
     redirect("/?auth=1");
   }
-
-  const env = getEnv();
-  const deadlineDate = new Date(env.PREDICTION_DEADLINE_DATE);
-  const isDeadlinePassed = new Date() > deadlineDate;
 
   const prediction = await prisma.prediction.findUnique({
     where: { participantId: session.sub },
@@ -23,6 +19,17 @@ export default async function PredictionThanksPage() {
   if (!prediction) {
     redirect("/deelnemen/voorspelling/formulier");
   }
+  const setting = await prisma.siteSetting.findUnique({
+    where: { id: "singleton" },
+    select: { predictionDeadline: true, predictionDeadlineConfigured: true },
+  });
+  const deadlineDate = getPredictionDeadline(setting);
+  const isDeadlinePassed = deadlineDate !== null && new Date() > deadlineDate;
+  const birthDetails = await prisma.birthDetails.findUnique({
+    where: { id: "singleton" },
+    select: { id: true },
+  });
+  const isClosed = isDeadlinePassed || Boolean(birthDetails);
   const giftListUrl = await getGiftListUrl();
 
   return (
@@ -39,11 +46,12 @@ export default async function PredictionThanksPage() {
 
         <h1 className="text-3xl font-extrabold text-[#234a37]">Bedankt voor je voorspelling!</h1>
         <p className="mt-3 text-[#3c594b]">
-          We hebben je voorspelling opgeslagen. {!isDeadlinePassed && `Je kunt hem nog aanpassen tot ${deadlineDate.toLocaleDateString("nl-NL")}.`}
+          We hebben je voorspelling opgeslagen. {!isClosed && deadlineDate && `Je kunt hem nog aanpassen tot ${deadlineDate.toLocaleDateString("nl-NL")}.`}
+          {birthDetails && " Voorspellingen zijn gesloten omdat de geboortegegevens zijn bevestigd."}
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {!isDeadlinePassed && (
+          {!isClosed && (
             <a href="/deelnemen/voorspelling/formulier" className="baby-button-secondary px-6 py-5 text-lg">
               ✏️ Voorspelling wijzigen
             </a>

@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockReadAdminSession, mockPrisma } = vi.hoisted(() => {
+const { mockReadAdminSession, mockValidateCsrfToken, mockPrisma } = vi.hoisted(() => {
   const mockReadAdminSession = vi.fn();
+  const mockValidateCsrfToken = vi.fn();
   const mockPrisma = {
     $transaction: vi.fn(),
+    $executeRaw: vi.fn(),
+    birthDetails: { upsert: vi.fn(), deleteMany: vi.fn() },
+    siteSetting: { upsert: vi.fn() },
     participant: {
       delete: vi.fn(),
       deleteMany: vi.fn(),
@@ -19,12 +23,12 @@ const { mockReadAdminSession, mockPrisma } = vi.hoisted(() => {
     },
   };
 
-  return { mockReadAdminSession, mockPrisma };
+  return { mockReadAdminSession, mockValidateCsrfToken, mockPrisma };
 });
 
 vi.mock("@/lib/csrf", () => ({
   csrfTokenFromForm: vi.fn(() => "valid-csrf-token"),
-  validateCsrfToken: vi.fn().mockResolvedValue(true),
+  validateCsrfToken: mockValidateCsrfToken,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -42,18 +46,26 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import {
+  clearBirthDetailsAction,
   deleteAddressParticipantAction,
   deleteParticipantAction,
   purgeAllAction,
   resetAddressAction,
   resetPredictionAction,
+  saveBirthDetailsAction,
+  savePredictionDeadlineAction,
 } from "@/app/admin/actions";
-import { CLEAR_ALL_PHRASE } from "@/lib/admin-clear-phrases";
+import { CLEAR_ALL_PHRASE, CLEAR_BIRTH_DETAILS_PHRASE } from "@/lib/admin-clear-phrases";
 
 describe("admin acties", () => {
   beforeEach(() => {
     mockReadAdminSession.mockReset();
+    mockValidateCsrfToken.mockReset().mockResolvedValue(true);
     mockPrisma.$transaction.mockReset();
+    mockPrisma.$executeRaw.mockReset();
+    mockPrisma.birthDetails.upsert.mockReset();
+    mockPrisma.birthDetails.deleteMany.mockReset();
+    mockPrisma.siteSetting.upsert.mockReset();
     mockPrisma.participant.delete.mockReset();
     mockPrisma.participant.deleteMany.mockReset();
     mockPrisma.prediction.deleteMany.mockReset();
@@ -63,6 +75,79 @@ describe("admin acties", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("beveiligt en valideert geboortegegevens voordat ze worden opgeslagen", async () => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries({ name: "Emma", gender: "girl", weightKg: "3.456", heightCm: "50", birthDate: "2026-02-28", birthTime: "12:30" })) form.set(key, value);
+    mockReadAdminSession.mockResolvedValue(null);
+    await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/login");
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    mockValidateCsrfToken.mockResolvedValueOnce(false);
+    await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=csrf");
+    form.set("birthDate", "2026-02-30");
+    await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=invalid");
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    form.set("birthDate", "2026-02-28");
+    mockPrisma.$transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    await expect(saveBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=saved");
+    expect(mockPrisma.birthDetails.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ name: "Emma", weightGrams: 3456 }),
+      update: expect.objectContaining({ name: "Emma", weightGrams: 3456 }),
+    }));
+    expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(mockPrisma.birthDetails.upsert.mock.invocationCallOrder[0]);
+  });
+
+  it("verwijdert geboortegegevens alleen met adminsessie, CSRF en bevestigingszin", async () => {
+    const form = new FormData();
+    form.set("confirm", CLEAR_BIRTH_DETAILS_PHRASE);
+    mockReadAdminSession.mockResolvedValue(null);
+    await expect(clearBirthDetailsAction(form)).rejects.toThrow("/admin/login");
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    mockValidateCsrfToken.mockResolvedValueOnce(false);
+    await expect(clearBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=csrf");
+    form.set("confirm", "verkeerd");
+    await expect(clearBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=confirmation");
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+
+    form.set("confirm", CLEAR_BIRTH_DETAILS_PHRASE);
+    mockPrisma.$transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    mockPrisma.birthDetails.deleteMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    await expect(clearBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=cleared");
+    expect(mockPrisma.birthDetails.deleteMany).toHaveBeenCalledWith({ where: { id: "singleton" } });
+    expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(mockPrisma.birthDetails.deleteMany.mock.invocationCallOrder[0]);
+    expect(mockPrisma.prediction.deleteMany).not.toHaveBeenCalled();
+    expect(mockPrisma.siteSetting.upsert).not.toHaveBeenCalled();
+    await expect(clearBirthDetailsAction(form)).rejects.toThrow("/admin/instellingen?birthDetails=missing");
+  });
+
+  it("slaat een optionele sluitingsdatum op tot en met het einde van de dag", async () => {
+    const form = new FormData();
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    mockPrisma.$transaction.mockImplementation(async (callback) => callback(mockPrisma));
+    form.set("predictionDeadline", "2026-02-30");
+    await expect(savePredictionDeadlineAction(form)).rejects.toThrow("/admin/instellingen?predictionDeadline=invalid");
+    form.set("predictionDeadline", "2026-02-28");
+    await expect(savePredictionDeadlineAction(form)).rejects.toThrow("/admin/instellingen?predictionDeadline=saved");
+    expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith(expect.objectContaining({
+      update: { predictionDeadline: new Date(2026, 1, 28, 23, 59, 59, 999), predictionDeadlineConfigured: true },
+    }));
+    form.set("predictionDeadline", "");
+    await expect(savePredictionDeadlineAction(form)).rejects.toThrow("/admin/instellingen?predictionDeadline=saved");
+    expect(mockPrisma.siteSetting.upsert).toHaveBeenLastCalledWith(expect.objectContaining({
+      update: { predictionDeadline: null, predictionDeadlineConfigured: true },
+    }));
+  });
+
+  it("weigert een sluitingsdatum zonder adminsessie of CSRF-token", async () => {
+    const form = new FormData();
+    form.set("predictionDeadline", "2026-12-01");
+    mockReadAdminSession.mockResolvedValue(null);
+    await expect(savePredictionDeadlineAction(form)).rejects.toThrow("/admin/login");
+    mockReadAdminSession.mockResolvedValue({ sub: "admin", scope: "admin" });
+    mockValidateCsrfToken.mockResolvedValue(false);
+    await expect(savePredictionDeadlineAction(form)).rejects.toThrow("/admin/instellingen?predictionDeadline=csrf");
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("weigert acties zonder adminsessie", async () => {
@@ -142,7 +227,7 @@ describe("admin acties", () => {
     const formData = new FormData();
     formData.set("confirm", CLEAR_ALL_PHRASE);
 
-    await expect(purgeAllAction(formData)).rejects.toThrow("/admin?purged=1");
+    await expect(purgeAllAction(formData)).rejects.toThrow("/admin/instellingen?purged=1");
     expect(mockPrisma.$transaction).toHaveBeenCalled();
   });
 
@@ -151,7 +236,15 @@ describe("admin acties", () => {
     const formData = new FormData();
     formData.set("confirm", "verkeerde tekst");
 
-    await expect(purgeAllAction(formData)).rejects.toThrow("/admin?error=bevestiging");
+    await expect(purgeAllAction(formData)).rejects.toThrow("/admin/instellingen?error=bevestiging");
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("meldt een ongeldig CSRF-token voor purgen op de instellingenpagina", async () => {
+    mockReadAdminSession.mockResolvedValue({ sub: "admin@example.com", scope: "admin", exp: 9999999999 });
+    mockValidateCsrfToken.mockResolvedValue(false);
+
+    await expect(purgeAllAction(new FormData())).rejects.toThrow("/admin/instellingen?error=ongeldig");
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });
 });

@@ -60,7 +60,7 @@ export async function markCrossPromptSeen(
 
 ### Tonen in Bedankpagina's
 - `voorspelling/bedankt/page.tsx`: toont knop "Mijn adres toevoegen" + checkt `crossPromptSeen.predictionToAddress` (UI laat knop altijd zien, sessie voorkomt herhaling van prompt-bericht)
-- `adres/bedankt/page.tsx`: toont knop "Voorspelling invullen of aanpassen"
+- `adres/bedankt/page.tsx`: toont knop "Voorspelling invullen of aanpassen" zolang de geboortegegevens niet zijn bevestigd
 - Als een geboortelijstlink is ingesteld, tonen beide bedankpagina's daarnaast een vrijblijvende uitnodiging met een link die opent in een nieuw tabblad.
 
 **Let op**: Huidige implementatie toont de cross-prompt knoppen altijd op bedankpagina's; de sessie-flag voorkomt enkel herhaling van een expliciete "prompt" banner. De knoppen blijven bereikbaar voor herhaald gebruik.

@@ -15,6 +15,8 @@ vi.mock("@/lib/csrf", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     prediction: { findUnique: mockPredictionFindUnique },
+    siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    birthDetails: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
 

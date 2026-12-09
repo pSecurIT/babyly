@@ -18,8 +18,7 @@ ENV NODE_ENV=production \
   ACCESS_CODE=build-only-access-code \
   SESSION_SECRET=build-only-session-secret-with-at-least-32-characters \
   EMAIL_DELIVERY_MODE=console \
-  PRIVACY_CONTACT_EMAIL=privacy@example.invalid \
-  PREDICTION_DEADLINE_DATE=2026-12-20T23:59:59Z
+  PRIVACY_CONTACT_EMAIL=privacy@example.invalid
 
 RUN npx prisma generate
 RUN npm run build
